@@ -222,7 +222,7 @@
   <div id="accts"></div>
   <h2>この月の入金記録</h2>
   <div class="card">
-    <button class="btn" id="addDep" style="width:100%;margin-bottom:6px">＋ 目標以外の入金を記録する</button>
+    <button class="btn" id="addDep" style="width:100%;margin-bottom:6px">＋ 目標以外の入出金を記録する</button>
     <div id="depList"></div>
   </div>
   <h2 id="yearTitle"></h2>
@@ -271,7 +271,7 @@
 
 <dialog id="depDlg">
   <form id="depForm" method="dialog">
-    <div class="ttl" id="depTitle">目標以外の入金</div>
+    <div class="ttl" id="depTitle">目標以外の入出金</div>
     <div class="info" id="depInfo"></div>
     <div class="seg">
       <label><input type="radio" name="kind" value="in" checked><span>入金</span></label>
@@ -942,7 +942,7 @@ function openDep(d, acctId, who, extra) {
   depForm.amount.value = d ? d.amount : '';
   depForm.date.value = d ? d.date : defaultDate();
   depForm.memo.value = d ? d.memo : '';
-  $('depTitle').textContent = d ? (isExtra(d) || d.kind === 'out' ? '目標以外の入金を修正' : '予定の入金を修正') : '目標以外の入金';
+  $('depTitle').textContent = d ? (isExtra(d) || d.kind === 'out' ? '目標以外の入出金を修正' : '予定の入金を修正') : '目標以外の入出金';
   $('depInfo').innerHTML = d && CLOUD && d.createdBy ? editInfo(d) : '';
   $('depDel').hidden = !d;
   renderPicks();
