@@ -192,6 +192,7 @@
   <div class="card settings">
     <button id="addAcct">口座(通帳)を追加する</button>
     <button id="editNames">ふたりの名前</button>
+    <button id="changePass" hidden>パスワードを変える</button>
   </div>
 </main>
 
@@ -938,7 +939,23 @@ $('restoreFile').onchange = async ev => {
   ev.target.value = '';
 };
 
-if (CLOUD) $('editNames').textContent = 'わたしの表示名';
+if (CLOUD) { $('editNames').textContent = 'わたしの表示名'; $('changePass').hidden = false; }
+$('changePass').onclick = async () => {
+  const curPw = prompt('いまのパスワード'); if (!curPw) return;
+  const newPw = prompt('新しいパスワード(8文字以上・英字と数字をまぜるのがおすすめ)'); if (!newPw) return;
+  if (newPw.length < 6) { alert('6文字以上にしてください'); return; }
+  if (prompt('確認のため、新しいパスワードをもう一度') !== newPw) { alert('新しいパスワードが一致しませんでした'); return; }
+  try {
+    const u = auth.currentUser;
+    await F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, curPw));
+    await F.updatePassword(u, newPw);
+    const c = storedCred(); if (c) await saveCred(c.user, newPw);
+    toast('🌻 パスワードを変えました');
+  } catch (e) {
+    console.error(e);
+    alert(e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' ? 'いまのパスワードがちがうみたい' : 'パスワードを変えられませんでした(' + (e.code || e.message) + ')');
+  }
+};
 $('storageNote').textContent = CLOUD
   ? 'データはログインしたふたりだけが見られる場所に保存され、ふたりのiPhoneで同じ内容が見られます。電波がないときに入れた記録は、つながったときに自動で送られます。'
   : 'データはこのiPhoneの中だけに保存され、外部には送られません。機種変更やSafariのデータ削除に備えて、ときどきバックアップしてください。';
