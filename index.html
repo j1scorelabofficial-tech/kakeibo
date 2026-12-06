@@ -75,6 +75,7 @@
   .person { display:grid; gap:8px; background:#fffaf0; border-radius:14px; padding:10px 12px; }
   .prow { display:flex; align-items:center; gap:8px; }
   .prow .mini { flex:1; }
+  .plan { font-family:inherit; background:none; border:none; padding:0; color:var(--sub); font-size:12px; text-align:left; }
   .b-sub.mini { font-family:inherit; font-size:13px; padding:8px 12px; border-radius:12px; border:none; }
   .person .who { margin-left:0; font-size:13px; padding:3px 9px; }
   .person .pamt { flex:1; font-size:13px; color:var(--sub); }
@@ -267,13 +268,26 @@
   <form id="acctForm" method="dialog">
     <div class="ttl" id="acctTitle">口座を追加</div>
     <label class="f">名前<input type="text" name="name" placeholder="例:共同口座(ゆうちょ)" required></label>
-    <div id="targetInputs" style="display:grid;gap:12px"></div>
     <label class="f">記録を始める時点の残高(円)<input type="number" name="start" inputmode="numeric" min="0" placeholder="0"></label>
     <div class="row">
       <button type="button" class="btn ghost" data-close>やめる</button>
       <button type="submit" class="btn">保存</button>
     </div>
     <button type="button" class="btn danger" id="acctDel" hidden>この口座を削除</button>
+  </form>
+</dialog>
+
+<dialog id="planDlg">
+  <form id="planForm" method="dialog">
+    <div class="ttl" id="planTitle">毎月の入金予定</div>
+    <div class="info" id="planInfo"></div>
+    <label class="f">毎月入れる金額(円)<input type="number" name="amount" inputmode="numeric" min="0" placeholder="10000"></label>
+    <label class="f">毎月の入金期限(日)※空欄なら期限なし<input type="number" name="due" inputmode="numeric" min="1" max="31" placeholder="25"></label>
+    <div class="row">
+      <button type="button" class="btn ghost" data-close>やめる</button>
+      <button type="submit" class="btn">保存</button>
+    </div>
+    <button type="button" class="btn danger" id="planDel" hidden>この予定をやめる</button>
   </form>
 </dialog>
 
@@ -682,19 +696,23 @@ function dueChip(due, mk, done) {
 }
 const hasPersonTargets = a => Object.values(targetsOf(a)).some(v => v > 0);
 function personRows(a, mk) {
-  const tg = Object.entries(targetsOf(a)).filter(([, v]) => v > 0);
-  if (!tg.length) return '';
-  return '<div class="people">' + tg.map(([k, v]) => {
+  const t = targetsOf(a);
+  return '<div class="people">' + people().map(k => {
+    const v = t[k] || 0;
     const got = personMonthSum(a, k, mk), left = Math.max(0, v - got);
-    const due = duesOf(a)[k] || a.due || 0;
+    const due = duesOf(a)[k] || 0;
+    const plan = `<button class="plan" data-plan="${a.id}" data-who="${esc(k)}">${v ? `毎月 ${yen(v)}${due ? `・${due}日まで` : ''} ✎` : '＋ 毎月の入金予定を決める'}</button>`;
     return `<div class="person">
       <div class="prow">
         <span class="who ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span>
-        <span class="pamt num">${yen(got)} / ${yen(v)}</span>
-        ${dueChip(due, mk, !left)}
+        <span class="pamt num">${v ? `${yen(got)} / ${yen(v)}` : (got ? `この月 ${yen(got)}` : '')}</span>
+        ${v ? dueChip(due, mk, !left) : ''}
       </div>
-      ${left ? `<div class="prow"><button class="b-main mini" data-quick="${a.id}" data-who="${esc(k)}">${yen(left)} 入れた!</button>
-        <button class="b-sub mini" data-dep="${a.id}" data-who="${esc(k)}">金額を入れて記録</button></div>` : ''}
+      <div class="prow">${plan}</div>
+      <div class="prow">
+        ${left ? `<button class="b-main mini" data-quick="${a.id}" data-who="${esc(k)}">${yen(left)} 入れた!</button>` : ''}
+        <button class="b-sub mini" data-dep="${a.id}" data-who="${esc(k)}">金額を入れて記録</button>
+      </div>
     </div>`;
   }).join('') + '</div>';
 }
@@ -706,7 +724,7 @@ function monthProgress(mk) {
     const t = targetsOf(a);
     if (Object.values(t).some(v => v > 0)) {
       for (const [k, v] of Object.entries(t)) if (v > 0) { target += v; done += Math.max(0, Math.min(personMonthSum(a, k, mk), v)); }
-    } else if (a.monthly) { target += a.monthly; done += Math.max(0, Math.min(s, a.monthly)); }
+    }
   });
   return { target, done, totalIn, ratio: target ? done / target : 0 };
 }
@@ -718,6 +736,7 @@ function statusOf(a, sum, mk) {
     const late = tgp.some(([k, v]) => personMonthSum(a, k, mk) < v && ((daysLeft(duesOf(a)[k] || a.due, mk) ?? 0) < 0 || mk < monthKey(new Date())));
     return { cls: late ? 'st-none' : 'st-part', text: `${doneN} / ${tgp.length}人 入金済み` };
   }
+  return { cls: 'st-idle', text: sum > 0 ? '入金あり' : '予定なし' };
   if (!a.monthly) return { cls: 'st-idle', text: sum > 0 ? '入金あり' : '目標なし' };
   const tg = Object.entries(targetsOf(a)).filter(([, v]) => v > 0);
   if (tg.length ? tg.every(([k, v]) => personMonthSum(a, k, mk) >= v) : sum >= a.monthly) return { cls: 'st-done', text: '🌻 入金できた!' };
@@ -773,21 +792,22 @@ function renderSave() {
   $('accts').innerHTML = db.accounts.map(a => {
     const sum = acctMonthSum(a, mk);
     const st = statusOf(a, sum, mk);
-    const remain = a.monthly ? Math.max(0, a.monthly - sum) : 0;
-    const ratio = a.monthly ? Math.min(1, Math.max(0, sum) / a.monthly) : 0;
+    const tg = Object.entries(targetsOf(a)).filter(([, v]) => v > 0);
+    const mt = tg.reduce((x, [, v]) => x + v, 0);
+    const ratio = mt ? tg.reduce((x, [k, v]) => x + Math.max(0, Math.min(personMonthSum(a, k, mk), v)), 0) / mt : 0;
     return `<div class="card acct">
-      <div class="acct-top"><span class="acct-name">${sunflower(a.monthly ? ratio : 1, 28)}${esc(a.name)}</span><span class="chip ${st.cls}">${st.text}</span></div>
+      <div class="acct-top"><span class="acct-name">${sunflower(mt ? ratio : 1, 28)}${esc(a.name)}</span><span class="chip ${st.cls}">${st.text}</span></div>
       <div class="acct-mid">
-        <span>この月 <b class="num">${yen(sum)}</b>${a.monthly ? ` / ${yen(a.monthly)}` : ''}</span>
+        <span>この月 <b class="num">${yen(sum)}</b>${mt ? ` / ${yen(mt)}` : ''}</span>
         <span>残高 <b class="num">${yen(acctBalance(a, end))}</b></span>
       </div>
-      ${a.monthly ? `<div class="prog"><div style="width:${ratio * 100}%"></div></div>` : ''}
+      ${mt ? `<div class="prog"><div style="width:${ratio * 100}%"></div></div>` : ''}
       ${personRows(a, mk)}
       ${CLOUD && lastDep(a, mk) ? `<div class="s" style="font-size:12px;color:var(--sub);margin-top:8px">最後の入金:${esc(personName(payerOf(lastDep(a, mk))))}(${dayLabel(lastDep(a, mk).date)})</div>` : ''}
       <div class="acct-btns">
-        ${remain && !hasPersonTargets(a) ? `<button class="b-main" data-quick="${a.id}">${yen(remain)} 入れた!</button>` : ''}
-        ${hasPersonTargets(a) ? '' : `<button class="b-sub" data-dep="${a.id}">金額を入れて記録</button>`}
-        <button class="b-sub" data-edit="${a.id}" style="${hasPersonTargets(a) ? '' : 'flex:0 0 54px'}">${hasPersonTargets(a) ? '口座の設定' : '設定'}</button>
+
+
+        <button class="b-sub" data-edit="${a.id}">口座の設定(名前・残高)</button>
       </div></div>`;
   }).join('');
 
@@ -804,7 +824,7 @@ function renderSave() {
   if (!db.accounts.length) { $('yearBox').innerHTML = '<div class="empty">口座を登録すると表示されます</div>'; return; }
   const starts = [...db.accounts.map(a => a.created).filter(Boolean), ...db.deposits.map(d => d.date)].sort();
   const startMk = starts.length ? starts[0].slice(0, 7) : nowMk;
-  const hasTarget = db.accounts.some(a => a.monthly);
+  const hasTarget = db.accounts.some(hasPersonTargets);
   let cells = '', bloomed = 0;
   for (let m = 1; m <= 12; m++) {
     const k = `${y}-${pad(m)}`;
@@ -831,6 +851,7 @@ $('accts').onclick = ev => {
     if (remain <= 0) return;
     addDeposit({ id: uid(), created: Date.now(), acct: a.id, kind: 'in', amount: remain, date: defaultDate(), memo: '', payer: k || meKey() });
   } else if (b.dataset.dep) openDep(null, b.dataset.dep, b.dataset.who);
+  else if (b.dataset.plan) openPlan(db.accounts.find(x => x.id === b.dataset.plan), b.dataset.who);
   else if (b.dataset.edit) openAcct(db.accounts.find(x => x.id === b.dataset.edit));
 };
 function addDeposit(d, isEdit) {
@@ -890,15 +911,7 @@ function openAcct(a) {
   acctEditing = a ? a.id : null;
   acctForm.reset();
   if (a) { acctForm.name.value = a.name; acctForm.start.value = a.start || ''; }
-  const t = a ? targetsOf(a) : {};
-  const legacy = a && !hasPersonTargets(a) ? a.monthly : 0;
-  const dd = a ? duesOf(a) : {};
-  $('targetInputs').innerHTML = people().map((k, i) => `<div class="pset">
-      <div class="pset-h"><span class="who ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span></div>
-      <div class="row">
-        <label class="f">毎月の目標額(円)<input type="number" data-t="${esc(k)}" inputmode="numeric" min="0" placeholder="0" value="${t[k] || (i === 0 && legacy ? legacy : '')}"></label>
-        <label class="f" style="flex:0 0 38%">入金期限(日)<input type="number" data-d="${esc(k)}" inputmode="numeric" min="1" max="31" placeholder="なし" value="${dd[k] || (a && a.due) || ''}"></label>
-      </div></div>`).join('');
+
   $('acctTitle').textContent = a ? '口座の設定' : '口座を追加';
   $('acctDel').hidden = !a;
   acctDlg.showModal();
@@ -907,13 +920,6 @@ acctForm.onsubmit = () => {
   const n = v => Math.max(0, Math.round(Number(v)) || 0);
   const old = acctEditing && db.accounts.find(a => a.id === acctEditing);
   putItem('accounts', { ...(old || { id: uid(), created: todayStr() }), name: acctForm.name.value.trim() || '貯金',
-    ...(() => {
-      const targets = {}, dues = {};
-      $('targetInputs').querySelectorAll('input[data-t]').forEach(i => { targets[i.dataset.t] = n(i.value); });
-      $('targetInputs').querySelectorAll('input[data-d]').forEach(i => { dues[i.dataset.d] = Math.min(31, n(i.value)); });
-      const ds = Object.values(dues).filter(Boolean);
-      return { targets, dues, monthly: Object.values(targets).reduce((x, y) => x + y, 0), due: ds.length ? Math.min(...ds) : 0 };
-    })(),
     start: n(acctForm.start.value) });
   render();
 };
@@ -924,6 +930,33 @@ $('acctDel').onclick = () => {
   delItem('accounts', acctEditing); acctDlg.close(); render();
 };
 $('addAcct').onclick = () => openAcct(null);
+
+// ふたりそれぞれの「毎月の入金予定」(金額と期限)
+const planDlg = $('planDlg'), planForm = $('planForm');
+let planAcct = null, planWho = null;
+closeOnBtn(planDlg);
+function openPlan(a, k) {
+  planAcct = a.id; planWho = k;
+  planForm.reset();
+  const v = targetsOf(a)[k] || 0, d = duesOf(a)[k] || 0;
+  planForm.amount.value = v || ''; planForm.due.value = d || '';
+  $('planTitle').textContent = `${personName(k)}の毎月の入金予定`;
+  $('planInfo').textContent = `口座:${a.name}`;
+  $('planDel').hidden = !v;
+  planDlg.showModal();
+}
+function savePlan(amount, due) {
+  const a = db.accounts.find(x => x.id === planAcct); if (!a) return;
+  const targets = { ...targetsOf(a), [planWho]: amount }, dues = { ...duesOf(a), [planWho]: due };
+  const ds = Object.entries(dues).filter(([k, d]) => d && targets[k]).map(([, d]) => d);
+  putItem('accounts', { ...a, targets, dues, monthly: Object.values(targets).reduce((x, y) => x + (y || 0), 0), due: ds.length ? Math.min(...ds) : 0 });
+  render();
+}
+planForm.onsubmit = () => {
+  const n = v => Math.max(0, Math.round(Number(v)) || 0);
+  savePlan(n(planForm.amount.value), Math.min(31, n(planForm.due.value)));
+};
+$('planDel').onclick = () => { savePlan(0, 0); planDlg.close(); };
 
 const nameDlg = $('nameDlg'), nameForm = $('nameForm');
 let meSel = 0;
