@@ -215,7 +215,7 @@
   <div id="accts"></div>
   <h2>この月の入金記録</h2>
   <div class="card">
-    <button class="btn" id="addDep" style="width:100%;margin-bottom:6px">＋ 入金を記録する</button>
+    <button class="btn" id="addDep" style="width:100%;margin-bottom:6px">＋ 目標以外の入金を記録する</button>
     <div id="depList"></div>
   </div>
   <h2 id="yearTitle"></h2>
@@ -905,7 +905,7 @@ function addDeposit(d, isEdit) {
   else if (!isEdit) toast(d.kind === 'out' ? '引き出しを記録しました' : '🌻 入金を記録しました');
   const f = document.querySelector('.hero .flower'); if (f) { f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); }
 }
-$('addDep').onclick = () => openDep(null);
+$('addDep').onclick = () => openDep(null, null, null, true);
 $('depList').onclick = ev => { const r = ev.target.closest('[data-depid]'); if (r) openDep(db.deposits.find(d => d.id === r.dataset.depid)); };
 
 const depDlg = $('depDlg'), depForm = $('depForm');
@@ -918,7 +918,7 @@ function renderPicks() {
   $('whoPick').innerHTML = '<span class="lbl">入れた人</span>' + ps.map(k => `<button type="button" class="${k === depBy ? 'on' : ''}">${esc(personName(k))}</button>`).join('');
   $('whoPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { depBy = ps[i]; renderPicks(); });
 }
-function openDep(d, acctId, who) {
+function openDep(d, acctId, who, extra) {
   if (!db.accounts.length) { openAcct(null); return; }
   depEditing = d ? d.id : null;
   depForm.reset();
@@ -926,6 +926,7 @@ function openDep(d, acctId, who) {
   depBy = (d && payerOf(d)) || who || meKey();
   depForm.kind.value = d ? d.kind : 'in';
   if (d) depForm.extra.value = isExtra(d) ? 'yes' : 'no';
+  else if (extra) depForm.extra.value = 'yes';
   else {
     const a = db.accounts.find(x => x.id === depAcct), k = depBy;
     const v = a ? (targetsOf(a)[k] || 0) : 0;
@@ -935,7 +936,7 @@ function openDep(d, acctId, who) {
   depForm.amount.value = d ? d.amount : '';
   depForm.date.value = d ? d.date : defaultDate();
   depForm.memo.value = d ? d.memo : '';
-  $('depTitle').textContent = d ? '入金記録を修正' : '入金を記録';
+  $('depTitle').textContent = d ? '入金記録を修正' : extra ? '目標以外の入金を記録' : '入金を記録';
   $('depInfo').innerHTML = d && CLOUD && d.createdBy ? editInfo(d) : '';
   $('depDel').hidden = !d;
   renderPicks();
@@ -1118,7 +1119,7 @@ function render() {
 }
 $('nav-save').onclick = () => { tab = 'save'; render(); scrollTo(0, 0); };
 $('nav-spend').onclick = () => { tab = 'spend'; render(); scrollTo(0, 0); };
-$('fab').onclick = () => tab === 'save' ? openDep(null) : openSpend(null);
+$('fab').onclick = () => tab === 'save' ? openDep(null, null, null, true) : openSpend(null);
 $('prev').onclick = () => { cur.setMonth(cur.getMonth() - 1); render(); };
 $('next').onclick = () => { cur.setMonth(cur.getMonth() + 1); render(); };
 
