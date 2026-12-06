@@ -72,7 +72,10 @@
   .b-main:active { transform:translateY(2px); box-shadow:0 1px 0 var(--sun-deep); }
   .b-sub { background:#f8efd9; color:var(--seed); }
   .people { margin-top:10px; display:grid; gap:8px; }
-  .person { display:flex; align-items:center; gap:8px; background:#fffaf0; border-radius:14px; padding:8px 10px; }
+  .person { display:grid; gap:8px; background:#fffaf0; border-radius:14px; padding:10px 12px; }
+  .prow { display:flex; align-items:center; gap:8px; }
+  .prow .mini { flex:1; }
+  .b-sub.mini { font-family:inherit; font-size:13px; padding:8px 12px; border-radius:12px; border:none; }
   .person .who { margin-left:0; font-size:13px; padding:3px 9px; }
   .person .pamt { flex:1; font-size:13px; color:var(--sub); }
   .b-main.mini { flex:0 0 auto; font-family:inherit; font-size:13px; padding:8px 12px; border-radius:12px; border:none; font-weight:700; }
@@ -121,6 +124,9 @@
   form .info { font-size:12px; color:var(--sub); text-align:center; margin-top:-6px; }
   form .info:empty { display:none; }
   form label.f { font-size:12px; color:var(--sub); display:grid; gap:4px; }
+  .pset { background:#fffaf0; border:2px solid var(--line); border-radius:16px; padding:10px 12px; display:grid; gap:8px; }
+  .pset-h .who { margin-left:0; font-size:13px; padding:3px 10px; }
+  .pset input { background:#fff; }
   .seg { display:grid; grid-template-columns:1fr 1fr; background:#f8efd9; border-radius:14px; padding:4px; }
   .seg label { text-align:center; padding:9px; border-radius:11px; font-size:15px; color:var(--sub); }
   .seg input { display:none; }
@@ -262,7 +268,6 @@
     <div class="ttl" id="acctTitle">口座を追加</div>
     <label class="f">名前<input type="text" name="name" placeholder="例:共同口座(ゆうちょ)" required></label>
     <div id="targetInputs" style="display:grid;gap:12px"></div>
-    <label class="f">毎月の入金期限(日)※空欄なら期限なし<input type="number" name="due" inputmode="numeric" min="1" max="31" placeholder="25"></label>
     <label class="f">記録を始める時点の残高(円)<input type="number" name="start" inputmode="numeric" min="0" placeholder="0"></label>
     <div class="row">
       <button type="button" class="btn ghost" data-close>やめる</button>
@@ -471,8 +476,14 @@ async function startCloud() {
       if (d.cats && d.cats.out) db.cats = d.cats;
       if (Array.isArray(d.names) && d.names.length === 2) db.names = d.names;
       db.members = d.members || {};
-      if (!db.members[user.uid] && snap.metadata && !snap.metadata.fromCache) {
-        db.members[user.uid] = (user.email || '').split('@')[0] || 'わたし';
+      // 自動で付いた仮の名前(メールの@の前)は、config.js の名前(こち・みうちゃ)に置きかえる
+      const defs = window.KAKEIBO_MEMBERS || {};
+      for (const [id, nm] of Object.entries(db.members)) {
+        if (defs[id] && /^[a-z0-9._-]+$/.test(nm) && nm !== defs[id]) db.members[id] = defs[id];
+      }
+      const want = defs[user.uid] || (user.email || '').split('@')[0] || 'わたし';
+      if ((!d.members || !d.members[user.uid] || d.members[user.uid] !== db.members[user.uid]) && snap.metadata && !snap.metadata.fromCache) {
+        db.members[user.uid] = db.members[user.uid] || want;
         F.setDoc(F.doc(fs, ...base), { members: { [user.uid]: db.members[user.uid] } }, { merge: true }).catch(syncErr);
       }
       render();
@@ -651,16 +662,39 @@ function acctMonthSum(a, mk) { return db.deposits.filter(d => d.acct === a.id &&
 function lastDep(a, mk) {
   return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && d.kind !== 'out').sort((x, y) => y.date.localeCompare(x.date) || y.created - x.created)[0];
 }
+const duesOf = a => a.dues && typeof a.dues === 'object' ? a.dues : {};
+// 期限までの日数(今月を見ているときだけ)。null=期限なし or 今月以外
+function daysLeft(due, mk) {
+  const now = new Date();
+  if (!due || mk !== monthKey(now)) return null;
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return Math.min(due, last) - now.getDate();
+}
+function dueChip(due, mk, done) {
+  if (done) return '<span class="chip st-done">🌻 できた</span>';
+  const nowMk = monthKey(new Date());
+  const left = daysLeft(due, mk);
+  if (mk < nowMk) return '<span class="chip st-none">月が終了</span>';
+  if (left == null) return due ? `<span class="chip st-idle">${due}日まで</span>` : '';
+  if (left > 0) return `<span class="chip st-part">${due}日まで・あと${left}日</span>`;
+  if (left === 0) return '<span class="chip st-part">今日まで!</span>';
+  return '<span class="chip st-none">期限すぎ</span>';
+}
 const hasPersonTargets = a => Object.values(targetsOf(a)).some(v => v > 0);
 function personRows(a, mk) {
   const tg = Object.entries(targetsOf(a)).filter(([, v]) => v > 0);
   if (!tg.length) return '';
   return '<div class="people">' + tg.map(([k, v]) => {
     const got = personMonthSum(a, k, mk), left = Math.max(0, v - got);
+    const due = duesOf(a)[k] || a.due || 0;
     return `<div class="person">
-      <span class="who ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span>
-      <span class="pamt num">${yen(got)} / ${yen(v)}</span>
-      ${left ? `<button class="b-main mini" data-quick="${a.id}" data-who="${esc(k)}">${yen(left)} 入れた!</button>` : '<span class="chip st-done">🌻 できた</span>'}
+      <div class="prow">
+        <span class="who ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span>
+        <span class="pamt num">${yen(got)} / ${yen(v)}</span>
+        ${dueChip(due, mk, !left)}
+      </div>
+      ${left ? `<div class="prow"><button class="b-main mini" data-quick="${a.id}" data-who="${esc(k)}">${yen(left)} 入れた!</button>
+        <button class="b-sub mini" data-dep="${a.id}" data-who="${esc(k)}">金額を入れて記録</button></div>` : ''}
     </div>`;
   }).join('') + '</div>';
 }
@@ -677,6 +711,13 @@ function monthProgress(mk) {
   return { target, done, totalIn, ratio: target ? done / target : 0 };
 }
 function statusOf(a, sum, mk) {
+  const tgp = Object.entries(targetsOf(a)).filter(([, v]) => v > 0);
+  if (tgp.length) {
+    const doneN = tgp.filter(([k, v]) => personMonthSum(a, k, mk) >= v).length;
+    if (doneN === tgp.length) return { cls: 'st-done', text: '🌻 ふたりとも入金できた!' };
+    const late = tgp.some(([k, v]) => personMonthSum(a, k, mk) < v && ((daysLeft(duesOf(a)[k] || a.due, mk) ?? 0) < 0 || mk < monthKey(new Date())));
+    return { cls: late ? 'st-none' : 'st-part', text: `${doneN} / ${tgp.length}人 入金済み` };
+  }
   if (!a.monthly) return { cls: 'st-idle', text: sum > 0 ? '入金あり' : '目標なし' };
   const tg = Object.entries(targetsOf(a)).filter(([, v]) => v > 0);
   if (tg.length ? tg.every(([k, v]) => personMonthSum(a, k, mk) >= v) : sum >= a.monthly) return { cls: 'st-done', text: '🌻 入金できた!' };
@@ -745,8 +786,8 @@ function renderSave() {
       ${CLOUD && lastDep(a, mk) ? `<div class="s" style="font-size:12px;color:var(--sub);margin-top:8px">最後の入金:${esc(personName(payerOf(lastDep(a, mk))))}(${dayLabel(lastDep(a, mk).date)})</div>` : ''}
       <div class="acct-btns">
         ${remain && !hasPersonTargets(a) ? `<button class="b-main" data-quick="${a.id}">${yen(remain)} 入れた!</button>` : ''}
-        <button class="b-sub" data-dep="${a.id}">金額を入れて記録</button>
-        <button class="b-sub" data-edit="${a.id}" style="flex:0 0 54px">設定</button>
+        ${hasPersonTargets(a) ? '' : `<button class="b-sub" data-dep="${a.id}">金額を入れて記録</button>`}
+        <button class="b-sub" data-edit="${a.id}" style="${hasPersonTargets(a) ? '' : 'flex:0 0 54px'}">${hasPersonTargets(a) ? '口座の設定' : '設定'}</button>
       </div></div>`;
   }).join('');
 
@@ -789,7 +830,7 @@ $('accts').onclick = ev => {
     const remain = k ? targetsOf(a)[k] - personMonthSum(a, k, monthKey(cur)) : a.monthly - acctMonthSum(a, monthKey(cur));
     if (remain <= 0) return;
     addDeposit({ id: uid(), created: Date.now(), acct: a.id, kind: 'in', amount: remain, date: defaultDate(), memo: '', payer: k || meKey() });
-  } else if (b.dataset.dep) openDep(null, b.dataset.dep);
+  } else if (b.dataset.dep) openDep(null, b.dataset.dep, b.dataset.who);
   else if (b.dataset.edit) openAcct(db.accounts.find(x => x.id === b.dataset.edit));
 };
 function addDeposit(d, isEdit) {
@@ -814,12 +855,12 @@ function renderPicks() {
   $('whoPick').innerHTML = '<span class="lbl">入れた人</span>' + ps.map(k => `<button type="button" class="${k === depBy ? 'on' : ''}">${esc(personName(k))}</button>`).join('');
   $('whoPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { depBy = ps[i]; renderPicks(); });
 }
-function openDep(d, acctId) {
+function openDep(d, acctId, who) {
   if (!db.accounts.length) { openAcct(null); return; }
   depEditing = d ? d.id : null;
   depForm.reset();
   depAcct = d ? d.acct : (acctId || db.accounts[0].id);
-  depBy = (d && payerOf(d)) || meKey();
+  depBy = (d && payerOf(d)) || who || meKey();
   depForm.kind.value = d ? d.kind : 'in';
   depForm.amount.value = d ? d.amount : '';
   depForm.date.value = d ? d.date : defaultDate();
@@ -848,11 +889,16 @@ closeOnBtn(acctDlg);
 function openAcct(a) {
   acctEditing = a ? a.id : null;
   acctForm.reset();
-  if (a) { acctForm.name.value = a.name; acctForm.due.value = a.due || ''; acctForm.start.value = a.start || ''; }
+  if (a) { acctForm.name.value = a.name; acctForm.start.value = a.start || ''; }
   const t = a ? targetsOf(a) : {};
   const legacy = a && !hasPersonTargets(a) ? a.monthly : 0;
-  $('targetInputs').innerHTML = people().map((k, i) => `<label class="f">${esc(personName(k))}が毎月入れる目標額(円)
-      <input type="number" data-k="${esc(k)}" inputmode="numeric" min="0" placeholder="0" value="${t[k] || (i === 0 && legacy ? legacy : '')}"></label>`).join('');
+  const dd = a ? duesOf(a) : {};
+  $('targetInputs').innerHTML = people().map((k, i) => `<div class="pset">
+      <div class="pset-h"><span class="who ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span></div>
+      <div class="row">
+        <label class="f">毎月の目標額(円)<input type="number" data-t="${esc(k)}" inputmode="numeric" min="0" placeholder="0" value="${t[k] || (i === 0 && legacy ? legacy : '')}"></label>
+        <label class="f" style="flex:0 0 38%">入金期限(日)<input type="number" data-d="${esc(k)}" inputmode="numeric" min="1" max="31" placeholder="なし" value="${dd[k] || (a && a.due) || ''}"></label>
+      </div></div>`).join('');
   $('acctTitle').textContent = a ? '口座の設定' : '口座を追加';
   $('acctDel').hidden = !a;
   acctDlg.showModal();
@@ -861,9 +907,14 @@ acctForm.onsubmit = () => {
   const n = v => Math.max(0, Math.round(Number(v)) || 0);
   const old = acctEditing && db.accounts.find(a => a.id === acctEditing);
   putItem('accounts', { ...(old || { id: uid(), created: todayStr() }), name: acctForm.name.value.trim() || '貯金',
-    ...(() => { const targets = {}; $('targetInputs').querySelectorAll('input').forEach(i => { targets[i.dataset.k] = n(i.value); });
-                return { targets, monthly: Object.values(targets).reduce((x, y) => x + y, 0) }; })(),
-    due: Math.min(31, n(acctForm.due.value)), start: n(acctForm.start.value) });
+    ...(() => {
+      const targets = {}, dues = {};
+      $('targetInputs').querySelectorAll('input[data-t]').forEach(i => { targets[i.dataset.t] = n(i.value); });
+      $('targetInputs').querySelectorAll('input[data-d]').forEach(i => { dues[i.dataset.d] = Math.min(31, n(i.value)); });
+      const ds = Object.values(dues).filter(Boolean);
+      return { targets, dues, monthly: Object.values(targets).reduce((x, y) => x + y, 0), due: ds.length ? Math.min(...ds) : 0 };
+    })(),
+    start: n(acctForm.start.value) });
   render();
 };
 $('acctDel').onclick = () => {
