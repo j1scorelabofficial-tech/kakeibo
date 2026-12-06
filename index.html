@@ -264,15 +264,11 @@
 
 <dialog id="depDlg">
   <form id="depForm" method="dialog">
-    <div class="ttl" id="depTitle">入金を記録</div>
+    <div class="ttl" id="depTitle">目標以外の入金</div>
     <div class="info" id="depInfo"></div>
     <div class="seg">
       <label><input type="radio" name="kind" value="in" checked><span>入金</span></label>
       <label><input type="radio" name="kind" value="out"><span>引き出し</span></label>
-    </div>
-    <div class="seg" id="extraSeg">
-      <label><input type="radio" name="extra" value="no" checked><span>予定の分</span></label>
-      <label><input type="radio" name="extra" value="yes"><span>目標以外(追加)</span></label>
     </div>
     <input class="big" type="number" name="amount" inputmode="numeric" placeholder="¥0" min="1" required>
     <div class="pills" id="acctPick"></div>
@@ -925,31 +921,23 @@ function openDep(d, acctId, who, extra) {
   depAcct = d ? d.acct : (acctId || db.accounts[0].id);
   depBy = (d && payerOf(d)) || who || meKey();
   depForm.kind.value = d ? d.kind : 'in';
-  if (d) depForm.extra.value = isExtra(d) ? 'yes' : 'no';
-  else if (extra) depForm.extra.value = 'yes';
-  else {
-    const a = db.accounts.find(x => x.id === depAcct), k = depBy;
-    const v = a ? (targetsOf(a)[k] || 0) : 0;
-    depForm.extra.value = v && personMonthSum(a, k, monthKey(cur)) < v ? 'no' : 'yes';
-  }
-  $('extraSeg').hidden = depForm.kind.value === 'out';
+
   depForm.amount.value = d ? d.amount : '';
   depForm.date.value = d ? d.date : defaultDate();
   depForm.memo.value = d ? d.memo : '';
-  $('depTitle').textContent = d ? '入金記録を修正' : extra ? '目標以外の入金を記録' : '入金を記録';
+  $('depTitle').textContent = d ? (isExtra(d) || d.kind === 'out' ? '目標以外の入金を修正' : '予定の入金を修正') : '目標以外の入金';
   $('depInfo').innerHTML = d && CLOUD && d.createdBy ? editInfo(d) : '';
   $('depDel').hidden = !d;
   renderPicks();
   depDlg.showModal();
 }
-depForm.querySelectorAll('input[name=kind]').forEach(r => r.onchange = () => { $('extraSeg').hidden = depForm.kind.value === 'out'; });
 depForm.onsubmit = ev => {
   const amount = Math.round(Number(depForm.amount.value));
   if (!amount || amount <= 0) { ev.preventDefault(); return; }
   const old = depEditing && db.deposits.find(d => d.id === depEditing);
   addDeposit({ ...(old || { id: uid(), created: Date.now() }), acct: depAcct, kind: depForm.kind.value, amount,
                date: depForm.date.value, memo: depForm.memo.value.trim(), payer: depBy,
-               extra: depForm.kind.value === 'in' && depForm.extra.value === 'yes' }, !!old);
+               extra: depForm.kind.value === 'in' && (old ? isExtra(old) : true) }, !!old);
 };
 $('depDel').onclick = () => {
   if (!confirm('この記録を削除しますか?')) return;
