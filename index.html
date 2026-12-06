@@ -191,6 +191,13 @@
   @keyframes fall { to { transform:translateY(110vh) rotate(540deg); opacity:.2; } }
   @keyframes pop { 0% { transform:scale(.8); } 60% { transform:scale(1.08); } 100% { transform:scale(1); } }
   .pop { animation:pop .5s ease; }
+  .foot { display:grid; grid-template-columns:110px auto; column-gap:8px; align-items:center; justify-content:center;
+    margin:14px auto 0; padding:0 80px 4px 16px; color:#9b8268; font-size:10.5px; line-height:1.6; text-align:left; }
+  .foot img { width:110px; display:block; grid-row:1/3; opacity:.9;
+    -webkit-mask-image:radial-gradient(ellipse 70% 62% at 50% 46%, #000 62%, transparent 100%);
+            mask-image:radial-gradient(ellipse 70% 62% at 50% 46%, #000 62%, transparent 100%); }
+  .foot .copy { font-weight:700; color:#8a6a4a; font-size:11px; align-self:end; }
+  .foot .priv { font-size:10px; align-self:start; }
 </style>
 </head>
 <body>
@@ -260,7 +267,13 @@
   <button id="logout" hidden>この端末からログアウト</button>
 </div>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+
 <p class="note" id="storageNote"></p>
+<footer class="foot">
+  <img src="footer.webp" alt="" loading="lazy">
+  <div class="copy">© 2026 こち &amp; みうちゃ ・ ふたりの貯金</div>
+  <div class="priv">プライバシー：ふたり専用のアプリです。<br>データはログインした2人だけが見られます。</div>
+</footer>
 
 <button class="fab" id="fab" aria-label="記録する">＋</button>
 <nav>
