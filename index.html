@@ -27,7 +27,7 @@
     font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c",-apple-system,sans-serif;
     padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 150px);
     background-color:var(--bg);
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg opacity='.16'%3E%3Cg transform='translate(30 34)'%3E%3Cg fill='%23f0a31a'%3E%3Cellipse rx='4' ry='9' transform='translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(315) translate(0 -9)'/%3E%3C/g%3E%3Ccircle r='6' fill='%236b4423'/%3E%3C/g%3E%3Cg transform='translate(102 100) scale(.7)'%3E%3Cg fill='%23f0a31a'%3E%3Cellipse rx='4' ry='9' transform='translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(315) translate(0 -9)'/%3E%3C/g%3E%3Ccircle r='6' fill='%236b4423'/%3E%3C/g%3E%3Ccircle cx='100' cy='30' r='2.5' fill='%237aa65a'/%3E%3Ccircle cx='28' cy='112' r='2.5' fill='%237aa65a'/%3E%3C/g%3E%3C/svg%3E");
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg opacity='.16'%3E%3Cg transform='translate(30 34)'%3E%3Cg fill='%23f0a31a'%3E%3Cellipse rx='4' ry='9' transform='translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(315) translate(0 -9)'/%3E%3C/g%3E%3Ccircle r='6' fill='%23e9a557'/%3E%3C/g%3E%3Cg transform='translate(102 100) scale(.7)'%3E%3Cg fill='%23f0a31a'%3E%3Cellipse rx='4' ry='9' transform='translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(315) translate(0 -9)'/%3E%3C/g%3E%3Ccircle r='6' fill='%23e9a557'/%3E%3C/g%3E%3Ccircle cx='100' cy='30' r='2.5' fill='%237aa65a'/%3E%3Ccircle cx='28' cy='112' r='2.5' fill='%237aa65a'/%3E%3C/g%3E%3C/svg%3E");
   }
   header { display:flex; align-items:center; justify-content:space-between; padding:10px 12px 6px; position:sticky; top:0; z-index:4;
            background:linear-gradient(var(--bg) 75%, rgba(255,246,220,0)); }
@@ -318,6 +318,21 @@ const WD = ['日','月','火','水','木','金','土'];
 const dayLabel = s => { const d = new Date(s + 'T00:00'); return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`; };
 
 /* ================= ひまわりの絵 ================= */
+let gid = 0;
+// ひまわりの真ん中:あたたかいキャラメル色のグラデーション+ふんわりツヤ+小さな種のつぶ
+function center(r) {
+  const id = 'c' + (++gid);
+  let dots = '';
+  for (let i = 0; i < 14; i++) {
+    const rr = r * (0.35 + 0.5 * ((i * 7) % 14) / 14), a = i * 2.39996;
+    dots += `<circle cx="${(rr * Math.cos(a)).toFixed(1)}" cy="${(rr * Math.sin(a)).toFixed(1)}" r="${(r * 0.06).toFixed(2)}" fill="#fff4dc" opacity=".45"/>`;
+  }
+  return `<defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#f9cf8a"/><stop offset=".6" stop-color="#e9a557"/><stop offset="1" stop-color="#d98a3d"/></radialGradient></defs>
+    <circle r="${r}" fill="url(#${id})" stroke="#e39a45" stroke-width="1"/>
+    ${dots}
+    <ellipse cx="${-r * 0.42}" cy="${-r * 0.62}" rx="${r * 0.26}" ry="${r * 0.13}" fill="#fff" opacity=".4" transform="rotate(-30 ${-r * 0.42} ${-r * 0.62})"/>`;
+}
 // progress 0〜1 に応じて花びらが色づく
 function sunflower(progress, size = 40, opts = {}) {
   const N = 16, lit = Math.round(Math.max(0, Math.min(1, progress)) * N);
@@ -328,20 +343,15 @@ function sunflower(progress, size = 40, opts = {}) {
     const fill = on ? (i % 2 ? '#f7c531' : '#f5b82a') : '#f6ead0';
     petals += `<ellipse class="petal" cx="0" cy="-27" rx="7.5" ry="15" fill="${fill}" stroke="${on ? '#eea21a' : '#eadbb8'}" stroke-width="1" transform="rotate(${i * 360 / N})"/>`;
   }
-  let seeds = '';
-  for (let i = 0; i < 22; i++) {
-    const r = 3 + Math.sqrt(i) * 3.1, a = i * 2.39996;
-    seeds += `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="1.5" fill="#4a2e17" opacity=".55"/>`;
-  }
-  const face = opts.face ? `<circle cx="-6" cy="-2" r="2" fill="#2b1a0c"/><circle cx="6" cy="-2" r="2" fill="#2b1a0c"/>
-    <path d="M-5 5 Q0 9 5 5" stroke="#2b1a0c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  const face = opts.face ? `<circle cx="-6" cy="-2" r="2" fill="#6b3a1c"/><circle cx="6" cy="-2" r="2" fill="#6b3a1c"/>
+    <path d="M-5 5 Q0 9 5 5" stroke="#6b3a1c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <circle cx="-11" cy="4" r="3" fill="#f39a8d" opacity=".7"/><circle cx="11" cy="4" r="3" fill="#f39a8d" opacity=".7"/>` : '';
   if (bud) {
     return `<svg width="${size}" height="${size}" viewBox="-50 -50 100 100"><path d="M0 50 V5" stroke="#7aa65a" stroke-width="5"/>
       <ellipse cx="0" cy="-5" rx="14" ry="20" fill="#9cc47b"/><path d="M-8 -18 Q0 -34 8 -18" fill="#f7c531"/></svg>`;
   }
   return `<svg width="${size}" height="${size}" viewBox="-50 -50 100 100">${petals}
-    <circle r="17" fill="#7a4d27"/>${seeds}${face}</svg>`;
+    ${center(17)}${face}</svg>`;
 }
 function heroFlower(progress) {
   const N = 16, lit = Math.round(Math.max(0, Math.min(1, progress)) * N);
@@ -351,22 +361,17 @@ function heroFlower(progress) {
     petals += `<ellipse class="petal" cx="0" cy="-34" rx="9.5" ry="19" fill="${on ? (i % 2 ? '#f7c531' : '#f5b82a') : '#f6ead0'}"
       stroke="${on ? '#eea21a' : '#e8d8b2'}" stroke-width="1.2" transform="rotate(${i * 360 / N})"/>`;
   }
-  let seeds = '';
-  for (let i = 0; i < 30; i++) {
-    const r = 3 + Math.sqrt(i) * 3.4, a = i * 2.39996;
-    seeds += `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="1.7" fill="#4a2e17" opacity=".5"/>`;
-  }
   const happy = progress >= 1;
-  const mouth = happy ? '<path d="M-7 6 Q0 14 7 6 Z" fill="#2b1a0c"/>' : '<path d="M-6 6 Q0 11 6 6" stroke="#2b1a0c" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  const mouth = happy ? '<path d="M-7 6 Q0 14 7 6 Z" fill="#6b3a1c"/>' : '<path d="M-6 6 Q0 11 6 6" stroke="#6b3a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
   const eyes = happy
-    ? '<path d="M-11 -2 Q-7 -7 -3 -2" stroke="#2b1a0c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M3 -2 Q7 -7 11 -2" stroke="#2b1a0c" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
-    : '<circle cx="-7" cy="-2" r="2.6" fill="#2b1a0c"/><circle cx="7" cy="-2" r="2.6" fill="#2b1a0c"/>';
+    ? '<path d="M-11 -2 Q-7 -7 -3 -2" stroke="#6b3a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M3 -2 Q7 -7 11 -2" stroke="#6b3a1c" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="-7" cy="-2" r="2.6" fill="#6b3a1c"/><circle cx="7" cy="-2" r="2.6" fill="#6b3a1c"/>';
   return `<svg class="flower" viewBox="-60 -60 120 140">
     <path d="M0 20 C 2 45, -2 60, 0 80" stroke="#7aa65a" stroke-width="6" fill="none" stroke-linecap="round"/>
     <path d="M0 52 C 12 38, 30 40, 36 46 C 26 56, 10 58, 0 52 Z" fill="#8cbc68"/>
     <path d="M0 64 C -12 50, -30 52, -36 58 C -26 68, -10 70, 0 64 Z" fill="#7aa65a"/>
     <g>${petals}</g>
-    <circle r="22" fill="#7a4d27"/>${seeds}
+    ${center(22)}
     ${eyes}${mouth}
     <circle cx="-14" cy="5" r="3.6" fill="#f39a8d" opacity=".75"/><circle cx="14" cy="5" r="3.6" fill="#f39a8d" opacity=".75"/>
   </svg>`;
