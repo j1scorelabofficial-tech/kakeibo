@@ -492,7 +492,9 @@ function offerMigration() {
 // (電波がないときでも開けるように)。パスワードそのものは保存しない。
 const CRED_KEY = 'kakeibo.cred';
 const EMAIL_DOMAIN = window.KAKEIBO_EMAIL_DOMAIN || 'example.com';
-const toEmail = u => u.includes('@') ? u : `${u.toLowerCase()}@${EMAIL_DOMAIN}`;
+// ログイン画面で使う呼び名 → Firebaseに登録したユーザー名(config.js の KAKEIBO_LOGIN_NAMES)
+const LOGIN_NAMES = window.KAKEIBO_LOGIN_NAMES || {};
+const toEmail = u => { u = LOGIN_NAMES[u.trim()] || u.trim(); return u.includes('@') ? u : `${u.toLowerCase()}@${EMAIL_DOMAIN}`; };
 let locked = false, fails = 0, waitUntil = 0;
 async function hashCred(u, pw, salt) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '\n' + toEmail(u) + '\n' + pw));

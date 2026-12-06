@@ -7,3 +7,8 @@ window.KAKEIBO_FIREBASE = {
   messagingSenderId: "449152169430",
   appId: "1:449152169430:web:4b98ed6d3ebf7fac29a077"
 };
+
+// ログイン画面では、左の呼び名でも入れます(右はFirebaseに登録したメールの「@の前」)
+window.KAKEIBO_LOGIN_NAMES = {
+  "こち": "ko"
+};
