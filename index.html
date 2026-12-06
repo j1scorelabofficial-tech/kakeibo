@@ -173,6 +173,12 @@
   #lockMsg { color:var(--sub); font-size:13px; margin:0 0 14px; min-height:1.2em; }
   #lockErr { color:#c45a4a; font-size:13px; min-height:1.3em; margin-bottom:8px; }
   #lockForm { padding:0; display:grid; gap:10px; text-align:left; }
+  .vh { position:absolute !important; width:1px !important; height:1px !important; opacity:0; pointer-events:none; padding:0 !important; border:0 !important; }
+  .whos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .whos button { font-family:inherit; font-size:18px; font-weight:700; padding:16px 8px; border-radius:18px; border:3px solid var(--line);
+                 background:var(--card); color:var(--seed); box-shadow:0 3px 0 #f0dfb5; }
+  .whos button.on { background:var(--sun); border-color:var(--sun-deep); box-shadow:0 3px 0 var(--sun-deep); }
+  .whos button.w1.on { background:#fde6e1; border-color:#f39a8d; box-shadow:0 3px 0 #f0b5aa; }
   #lockOk { width:100%; }
   @keyframes shake { 0%,100% { transform:translateX(0); } 20%,60% { transform:translateX(-10px); } 40%,80% { transform:translateX(10px); } }
   .shake { animation:shake .4s; }
@@ -193,9 +199,10 @@
   <div class="box">
     <div id="lockFlower"></div>
     <h1>ふたりの貯金</h1>
-    <p id="lockMsg">ユーザー名とパスワードを入れてね</p>
+    <p id="lockMsg">だれでログインする?</p>
     <form id="lockForm">
-      <input type="text" name="user" placeholder="ユーザー名" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <div class="whos" id="whoBtns"></div>
+      <input type="text" name="user" class="vh" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" tabindex="-1" aria-hidden="true">
       <input type="password" name="pass" placeholder="パスワード" autocomplete="current-password" required>
       <div id="lockErr"></div>
       <button class="btn" type="submit" id="lockOk">ひらく</button>
@@ -576,8 +583,17 @@ function lock() {
   $('lockFlower').innerHTML = '<img class="mascot" src="bee.png" alt="">';
   $('lockErr').textContent = '';
   const c = storedCred();
-  $('lockForm').user.value = c ? c.user : '';
+  const names = Object.keys(window.KAKEIBO_LOGIN_NAMES || {});
+  const sel = c && names.includes(c.user) ? c.user : '';
+  $('lockForm').user.value = sel;
   $('lockForm').pass.value = '';
+  const draw = () => {
+    $('whoBtns').innerHTML = names.map((n, i) => `<button type="button" class="${i ? 'w1' : ''} ${$('lockForm').user.value === n ? 'on' : ''}">${esc(n)}</button>`).join('');
+    $('whoBtns').querySelectorAll('button').forEach((b, i) => b.onclick = () => {
+      $('lockForm').user.value = names[i]; $('lockErr').textContent = ''; draw(); $('lockForm').pass.focus();
+    });
+  };
+  draw();
 }
 function unlock() {
   locked = false; fails = 0;
@@ -595,7 +611,8 @@ $('lockForm').onsubmit = async ev => {
   ev.preventDefault();
   if (Date.now() < waitUntil) { $('lockErr').textContent = 'もう少し待ってね'; return; }
   const u = ev.target.user.value.trim(), pw = ev.target.pass.value;
-  if (!u || !pw) return;
+  if (!u) { $('lockErr').textContent = 'こち か みうちゃ を選んでね'; return; }
+  if (!pw) return;
   const c = storedCred();
   const cur = auth && auth.currentUser;
   if (c && cur && cur.email === toEmail(u) && c.hash === await hashCred(u, pw, c.salt)) { unlock(); return; }
