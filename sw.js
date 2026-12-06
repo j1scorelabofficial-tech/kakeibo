@@ -1,5 +1,5 @@
 // オフラインでも開けるように、アプリ本体(同じサイトのファイル)だけをキャッシュする
-const CACHE = 'kakeibo-v14';
+const CACHE = 'kakeibo-v15';
 const FILES = ['./', 'index.html', 'config.js', 'firebase.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png', 'bee.png'];
 
 self.addEventListener('install', e => {

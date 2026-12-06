@@ -116,6 +116,7 @@
                      color:var(--seed); font-size:15px; padding:12px 0; border-bottom:2px dotted var(--line); }
   .settings button::after { content:"›"; color:var(--sub); }
   .settings button:last-child { border-bottom:none; }
+  #acctSettings button:last-child { border-bottom:2px dotted var(--line); }
   .sync { font-size:12px; color:var(--sub); text-align:center; margin:4px 0 0; }
 
   .fab { position:fixed; right:18px; bottom:calc(env(safe-area-inset-bottom) + 80px); width:64px; height:64px; border-radius:32px;
@@ -217,6 +218,7 @@
   <div class="card" id="yearBox"></div>
   <h2>設定</h2>
   <div class="card settings">
+    <div id="acctSettings" style="display:contents"></div>
     <button id="addAcct">口座(通帳)を追加する</button>
     <button id="editNames">ふたりの名前</button>
     <button id="changePass" hidden>パスワードを変える</button>
@@ -779,6 +781,7 @@ function cheer(p) {
   return '今月の貯金、ふたりではじめよう';
 }
 function renderSave() {
+  $('acctSettings').innerHTML = db.accounts.map(a => `<button data-edit="${a.id}">「${esc(a.name)}」の名前・残高を変える</button>`).join('');
   const mk = monthKey(cur);
   const end = ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
   const p = monthProgress(mk);
@@ -823,12 +826,7 @@ function renderSave() {
       </div>
       ${mt ? `<div class="prog"><div style="width:${ratio * 100}%"></div></div>` : ''}
       ${personRows(a, mk)}
-      ${CLOUD && lastDep(a, mk) ? `<div class="s" style="font-size:12px;color:var(--sub);margin-top:8px">最後の入金:${esc(personName(payerOf(lastDep(a, mk))))}(${dayLabel(lastDep(a, mk).date)})</div>` : ''}
-      <div class="acct-btns">
-
-
-        <button class="b-sub" data-edit="${a.id}">口座の設定(名前・残高)</button>
-      </div></div>`;
+      ${CLOUD && lastDep(a, mk) ? `<div class="s" style="font-size:12px;color:var(--sub);margin-top:8px">最後の入金:${esc(personName(payerOf(lastDep(a, mk))))}(${dayLabel(lastDep(a, mk).date)})</div>` : ''}</div>`;
   }).join('');
 
   const ds = db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
@@ -951,6 +949,7 @@ $('acctDel').onclick = () => {
   delItem('accounts', acctEditing); acctDlg.close(); render();
 };
 $('addAcct').onclick = () => openAcct(null);
+$('acctSettings').onclick = ev => { const b = ev.target.closest('[data-edit]'); if (b) openAcct(db.accounts.find(x => x.id === b.dataset.edit)); };
 
 // ふたりそれぞれの「毎月の入金予定」(金額と期限)
 const planDlg = $('planDlg'), planForm = $('planForm');
