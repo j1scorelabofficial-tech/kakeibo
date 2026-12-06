@@ -10,5 +10,6 @@ window.KAKEIBO_FIREBASE = {
 
 // ログイン画面では、左の呼び名でも入れます(右はFirebaseに登録したメールの「@の前」)
 window.KAKEIBO_LOGIN_NAMES = {
-  "こち": "ko"
+  "こち": "ko",
+  "みうちゃ": "miu"
 };
