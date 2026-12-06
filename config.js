@@ -13,3 +13,9 @@ window.KAKEIBO_LOGIN_NAMES = {
   "こち": "ko",
   "みうちゃ": "miu"
 };
+
+// ふたりのUIDと名前(アプリの「わたしの表示名」で変えた名前が優先されます)
+window.KAKEIBO_MEMBERS = {
+  "twz9dm5g6GQkNZQWVhNtL0y9beH3": "こち",
+  "VuCypMhe64M7oMfL9BRlPpvnO8h1": "みうちゃ"
+};
