@@ -75,7 +75,17 @@
   .person { display:grid; gap:8px; background:#fffaf0; border-radius:14px; padding:10px 12px; }
   .prow { display:flex; align-items:center; gap:8px; }
   .prow .mini { flex:1; }
-  .plan { font-family:inherit; background:none; border:none; padding:0; color:var(--sub); font-size:12px; text-align:left; }
+  .person .who.big { font-size:15px; padding:4px 12px; }
+  .plan-cta { font-family:inherit; width:100%; border:2px dashed var(--sun-deep); background:#fff3c4; color:var(--seed); border-radius:16px;
+              padding:14px 10px; font-size:16px; font-weight:700; display:grid; gap:4px; }
+  .plan-cta small { font-size:12px; font-weight:400; color:var(--sub); }
+  .plan-box { font-family:inherit; width:100%; text-align:left; border:2px solid var(--sun); background:#fff8dc; border-radius:16px; padding:10px 14px;
+              display:grid; grid-template-columns:1fr auto; grid-template-areas:"pl pe" "pv pe"; align-items:center; color:var(--seed); }
+  .plan-box .pl { grid-area:pl; font-size:12px; color:var(--sub); }
+  .plan-box .pv { grid-area:pv; font-size:22px; font-weight:800; }
+  .plan-box .pv em { font-style:normal; font-size:14px; font-weight:700; color:var(--warn); }
+  .plan-box .pe { grid-area:pe; font-size:12px; color:var(--sub); background:#fff; border-radius:10px; padding:6px 10px; }
+  .person .prog { margin-top:0; height:10px; }
   .b-sub.mini { font-family:inherit; font-size:13px; padding:8px 12px; border-radius:12px; border:none; }
   .person .who { margin-left:0; font-size:13px; padding:3px 9px; }
   .person .pamt { flex:1; font-size:13px; color:var(--sub); }
@@ -701,14 +711,25 @@ function personRows(a, mk) {
     const v = t[k] || 0;
     const got = personMonthSum(a, k, mk), left = Math.max(0, v - got);
     const due = duesOf(a)[k] || 0;
-    const plan = `<button class="plan" data-plan="${a.id}" data-who="${esc(k)}">${v ? `毎月 ${yen(v)}${due ? `・${due}日まで` : ''} ✎` : '＋ 毎月の入金予定を決める'}</button>`;
-    return `<div class="person">
-      <div class="prow">
-        <span class="who ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span>
-        <span class="pamt num">${v ? `${yen(got)} / ${yen(v)}` : (got ? `この月 ${yen(got)}` : '')}</span>
+    const head = `<div class="prow">
+        <span class="who big ${k === meKey() ? '' : 'w1'}">${esc(personName(k))}</span>
         ${v ? dueChip(due, mk, !left) : ''}
-      </div>
-      <div class="prow">${plan}</div>
+      </div>`;
+    if (!v) {
+      return `<div class="person">${head}
+        <button class="plan-cta" data-plan="${a.id}" data-who="${esc(k)}">＋ 毎月の入金予定を決める<small>いくら・何日までに入れるか</small></button>
+        ${got ? `<div class="pamt num">この月の入金 ${yen(got)}</div>` : ''}
+        <button class="b-sub mini" data-dep="${a.id}" data-who="${esc(k)}">予定なしで入金を記録</button>
+      </div>`;
+    }
+    return `<div class="person">${head}
+      <button class="plan-box" data-plan="${a.id}" data-who="${esc(k)}">
+        <span class="pl">毎月の入金予定</span>
+        <span class="pv num">${yen(v)}<em>${due ? ` ・ ${due}日まで` : ' ・ 期限なし'}</em></span>
+        <span class="pe">変更 ✎</span>
+      </button>
+      <div class="prow"><span class="pamt num">この月 ${yen(got)} / ${yen(v)}</span></div>
+      <div class="prog"><div style="width:${Math.min(100, Math.max(0, got) / v * 100)}%"></div></div>
       <div class="prow">
         ${left ? `<button class="b-main mini" data-quick="${a.id}" data-who="${esc(k)}">${yen(left)} 入れた!</button>` : ''}
         <button class="b-sub mini" data-dep="${a.id}" data-who="${esc(k)}">金額を入れて記録</button>
