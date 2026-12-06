@@ -113,6 +113,8 @@
   form { padding:20px; display:grid; gap:12px; }
   form .ttl { font-size:17px; font-weight:700; text-align:center; color:var(--seed); }
   form .ttl::before { content:"🌻 "; }
+  form .info { font-size:12px; color:var(--sub); text-align:center; margin-top:-6px; }
+  form .info:empty { display:none; }
   form label.f { font-size:12px; color:var(--sub); display:grid; gap:4px; }
   .seg { display:grid; grid-template-columns:1fr 1fr; background:#f8efd9; border-radius:14px; padding:4px; }
   .seg label { text-align:center; padding:9px; border-radius:11px; font-size:15px; color:var(--sub); }
@@ -132,13 +134,19 @@
   .btn.danger { background:none; box-shadow:none; color:#c45a4a; font-weight:400; }
   [hidden] { display:none !important; }
 
-  /* ログイン画面 */
-  #login { position:fixed; inset:0; z-index:20; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:24px; }
-  #login .box { width:100%; max-width:360px; text-align:center; }
-  #login h1 { font-size:24px; color:var(--seed); margin:6px 0 4px; }
-  #login p { color:var(--sub); font-size:13px; margin:0 0 18px; }
-  #login form { padding:0; }
-  #loginErr { color:#c45a4a; font-size:13px; min-height:1em; }
+  /* 暗証番号画面 */
+  #lock { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; padding:20px;
+          padding-top:calc(env(safe-area-inset-top) + 10px); background-color:var(--bg); background-image:inherit; }
+  body.locked { overflow:hidden; }
+  #lock .box { width:100%; max-width:340px; text-align:center; }
+  #lock .flower { width:120px; height:140px; margin:0 auto -8px; display:block; }
+  #lock h1 { font-size:22px; color:var(--seed); margin:4px 0 2px; letter-spacing:.06em; }
+  #lockMsg { color:var(--sub); font-size:13px; margin:0 0 14px; min-height:1.2em; }
+  #lockErr { color:#c45a4a; font-size:13px; min-height:1.3em; margin-bottom:8px; }
+  #lockForm { padding:0; display:grid; gap:10px; text-align:left; }
+  #lockOk { width:100%; }
+  @keyframes shake { 0%,100% { transform:translateX(0); } 20%,60% { transform:translateX(-10px); } 40%,80% { transform:translateX(10px); } }
+  .shake { animation:shake .4s; }
 
   /* 達成のお祝い */
   .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 160px); transform:translateX(-50%) translateY(20px); opacity:0;
@@ -152,16 +160,16 @@
 </head>
 <body>
 
-<div id="login" hidden>
+<div id="lock" hidden>
   <div class="box">
-    <div id="loginFlower"></div>
+    <div id="lockFlower"></div>
     <h1>ふたりの貯金</h1>
-    <p>ふたりで同じ家計簿を見るためにログインします</p>
-    <form id="loginForm">
-      <input type="email" name="email" placeholder="メールアドレス" autocomplete="username" required>
-      <input type="password" name="password" placeholder="パスワード" autocomplete="current-password" required>
-      <button class="btn" type="submit">ログイン</button>
-      <div id="loginErr"></div>
+    <p id="lockMsg">ユーザー名とパスワードを入れてね</p>
+    <form id="lockForm">
+      <input type="text" name="user" placeholder="ユーザー名" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <input type="password" name="pass" placeholder="パスワード" autocomplete="current-password" required>
+      <div id="lockErr"></div>
+      <button class="btn" type="submit" id="lockOk">ひらく</button>
     </form>
   </div>
 </div>
@@ -208,7 +216,7 @@
   <button id="exportCsv">この月をCSVで書き出す</button>
   <button id="backup">全データをバックアップ(JSON)</button>
   <button id="restore">バックアップから戻す</button>
-  <button id="logout" hidden>ログアウト</button>
+  <button id="logout" hidden>この端末からログアウト</button>
 </div>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
 <p class="note" id="storageNote"></p>
@@ -223,6 +231,7 @@
 <dialog id="depDlg">
   <form id="depForm" method="dialog">
     <div class="ttl" id="depTitle">入金を記録</div>
+    <div class="info" id="depInfo"></div>
     <div class="seg">
       <label><input type="radio" name="kind" value="in" checked><span>入金</span></label>
       <label><input type="radio" name="kind" value="out"><span>引き出し</span></label>
@@ -365,7 +374,8 @@ function heroFlower(progress) {
 /* ================= データ保存(端末 or Firebase) ================= */
 const FB = window.KAKEIBO_FIREBASE;
 const CLOUD = !!(FB && FB.apiKey);
-let db = { entries: [], accounts: [], deposits: [], cats: structuredClone(DEFAULT_CATS), names: [...DEFAULT_NAMES] };
+let db = { entries: [], accounts: [], deposits: [], cats: structuredClone(DEFAULT_CATS), names: [...DEFAULT_NAMES], members: {} };
+let myUid = null;
 let fs = null, F = null, auth = null;
 
 function normalize(d) {
@@ -375,6 +385,7 @@ function normalize(d) {
     deposits: Array.isArray(d.deposits) ? d.deposits : [],
     cats: d.cats && d.cats.out ? d.cats : structuredClone(DEFAULT_CATS),
     names: Array.isArray(d.names) && d.names.length === 2 ? d.names : [...DEFAULT_NAMES],
+    members: d.members && typeof d.members === 'object' ? d.members : {},
   };
 }
 function loadLocal() { try { return normalize(JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return normalize({}); } }
@@ -382,6 +393,11 @@ function saveLocal() { if (!CLOUD) localStorage.setItem(KEY, JSON.stringify(db))
 
 // 1件の追加・更新
 function putItem(col, obj) {
+  if (CLOUD && myUid) {
+    // 誰が記録・修正したかを自動で残す
+    if (!obj.createdBy) obj.createdBy = myUid;
+    obj.updatedBy = myUid; obj.updatedAt = Date.now();
+  }
   const arr = db[col], i = arr.findIndex(x => x.id === obj.id);
   if (i >= 0) arr[i] = obj; else arr.push(obj);
   if (CLOUD) F.setDoc(F.doc(fs, 'households', 'main', col, obj.id), obj).catch(syncErr);
@@ -393,7 +409,7 @@ function delItem(col, id) {
   else saveLocal();
 }
 function putMeta() {
-  if (CLOUD) F.setDoc(F.doc(fs, 'households', 'main'), { cats: db.cats, names: db.names }, { merge: true }).catch(syncErr);
+  if (CLOUD) F.setDoc(F.doc(fs, 'households', 'main'), { cats: db.cats, names: db.names, members: db.members }, { merge: true }).catch(syncErr);
   else saveLocal();
 }
 async function replaceAll(n) {
@@ -419,20 +435,17 @@ async function startCloud() {
   const app = F.initializeApp(FB);
   auth = F.getAuth(app);
   fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
-  $('loginFlower').innerHTML = heroFlower(1);
-  $('loginForm').onsubmit = async ev => {
-    ev.preventDefault();
-    $('loginErr').textContent = '';
-    try { await F.signInWithEmailAndPassword(auth, ev.target.email.value.trim(), ev.target.password.value); }
-    catch (e) { $('loginErr').textContent = 'ログインできませんでした。メールとパスワードを確かめてください。'; }
-  };
   $('logout').hidden = false;
-  $('logout').onclick = () => { if (confirm('ログアウトしますか?')) F.signOut(auth); };
+  $('logout').onclick = async () => {
+    if (!confirm('この端末からログアウトしますか?(次に開くときは暗証番号でまたログインします)')) return;
+    localStorage.removeItem(CRED_KEY); await F.signOut(auth); lock();
+  };
+  await auth.authStateReady();
   let unsubs = [];
   F.onAuthStateChanged(auth, user => {
     unsubs.forEach(u => u()); unsubs = [];
-    $('login').hidden = !!user;
-    if (!user) return;
+    if (!user) { if (!locked) lock(); return; }
+    myUid = user.uid;
     const base = ['households', 'main'];
     for (const col of ['accounts', 'deposits', 'entries']) {
       unsubs.push(F.onSnapshot(F.collection(fs, ...base, col), snap => {
@@ -444,6 +457,11 @@ async function startCloud() {
       const d = snap.data() || {};
       if (d.cats && d.cats.out) db.cats = d.cats;
       if (Array.isArray(d.names) && d.names.length === 2) db.names = d.names;
+      db.members = d.members || {};
+      if (!db.members[user.uid] && snap.metadata && !snap.metadata.fromCache) {
+        db.members[user.uid] = (user.email || '').split('@')[0] || 'わたし';
+        F.setDoc(F.doc(fs, ...base), { members: { [user.uid]: db.members[user.uid] } }, { merge: true }).catch(syncErr);
+      }
       render();
     }, () => {}));
     offerMigration();
@@ -467,11 +485,96 @@ function offerMigration() {
   }, 2500);
 }
 
+/* ================= ログイン(ふたりで使うとき) ================= */
+// ユーザー名はFirebaseのメールアドレスの「@の前」。例:ko → ko@example.com
+// 開くたびにユーザー名とパスワードを確認する。初回はサーバーで確認し、以降はこの端末に保存したハッシュでも照合する
+// (電波がないときでも開けるように)。パスワードそのものは保存しない。
+const CRED_KEY = 'kakeibo.cred';
+const EMAIL_DOMAIN = window.KAKEIBO_EMAIL_DOMAIN || 'example.com';
+const toEmail = u => u.includes('@') ? u : `${u.toLowerCase()}@${EMAIL_DOMAIN}`;
+let locked = false, fails = 0, waitUntil = 0;
+async function hashCred(u, pw, salt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '\n' + toEmail(u) + '\n' + pw));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function storedCred() { try { return JSON.parse(localStorage.getItem(CRED_KEY)); } catch (e) { return null; } }
+async function saveCred(u, pw) { const salt = uid(); localStorage.setItem(CRED_KEY, JSON.stringify({ user: u, salt, hash: await hashCred(u, pw, salt) })); }
+function lock() {
+  if (!CLOUD) return;
+  locked = true;
+  document.body.classList.add('locked');
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('lock').hidden = false;
+  $('lockFlower').innerHTML = heroFlower(1);
+  $('lockErr').textContent = '';
+  const c = storedCred();
+  $('lockForm').user.value = c ? c.user : '';
+  $('lockForm').pass.value = '';
+}
+function unlock() {
+  locked = false; fails = 0;
+  document.body.classList.remove('locked');
+  $('lock').hidden = true;
+  render();
+}
+function lockFail(msg) {
+  fails++;
+  if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; msg = '何度も間違えたので、30秒待ってね'; }
+  $('lockErr').textContent = msg;
+  const f = $('lockForm'); f.pass.value = ''; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+}
+$('lockForm').onsubmit = async ev => {
+  ev.preventDefault();
+  if (Date.now() < waitUntil) { $('lockErr').textContent = 'もう少し待ってね'; return; }
+  const u = ev.target.user.value.trim(), pw = ev.target.pass.value;
+  if (!u || !pw) return;
+  const c = storedCred();
+  const cur = auth && auth.currentUser;
+  if (c && cur && cur.email === toEmail(u) && c.hash === await hashCred(u, pw, c.salt)) { unlock(); return; }
+  if (!navigator.onLine) { lockFail('はじめての時やパスワードを変えた時は、ネットにつながっている必要があります'); return; }
+  $('lockErr').textContent = '確認しています…';
+  try {
+    await cloudReady;
+    await F.signInWithEmailAndPassword(auth, toEmail(u), pw);
+    await saveCred(u, pw);
+    unlock();
+  } catch (e) {
+    console.error(e);
+    lockFail(e.code === 'auth/too-many-requests' ? '間違いが多いので、しばらく待ってからためしてね' : 'ユーザー名かパスワードがちがうみたい');
+  }
+};
+// アプリを離れて5分たったら、またログイン画面にする
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (CLOUD && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60000) lock();
+});
+
 /* ================= 画面の状態 ================= */
 let cur = new Date(); cur.setDate(1);
 let tab = 'save';
 const myIndex = () => Number(localStorage.getItem(ME_KEY) || 0);
 const signed = d => d.kind === 'out' ? -d.amount : d.amount;
+const memberName = id => (id && db.members[id]) || 'ふたりのどちらか';
+// 記録した人のバッジ(ふたりで使うときはログインした人、端末だけのときは選んだ名前)
+function whoBadge(r) {
+  if (CLOUD) {
+    if (!r.createdBy) return '';
+    let h = `<span class="who ${r.createdBy === myUid ? '' : 'w1'}">${esc(memberName(r.createdBy))}</span>`;
+    if (r.updatedBy && r.updatedBy !== r.createdBy) h += `<span class="who ${r.updatedBy === myUid ? '' : 'w1'}">${esc(memberName(r.updatedBy))}が修正</span>`;
+    return h;
+  }
+  return r.by != null && db.names[r.by] ? `<span class="who ${r.by ? 'w1' : ''}">${esc(db.names[r.by])}</span>` : '';
+}
+function editInfo(r) {
+  const t = r.updatedAt ? new Date(r.updatedAt) : null;
+  const when = t ? `${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}` : '';
+  return `${esc(memberName(r.createdBy))}が記録` + (r.updatedBy ? ` ・ 最後に更新:${esc(memberName(r.updatedBy))} ${when}` : '');
+}
+function whoText(r) {
+  if (CLOUD) return r.createdBy ? memberName(r.createdBy) : '';
+  return r.by != null ? (db.names[r.by] || '') : '';
+}
 function defaultDate() {
   const k = monthKey(cur), nowK = monthKey(new Date());
   if (k === nowK) return todayStr();
@@ -499,6 +602,9 @@ function celebrate() {
 
 /* ================= 貯金 ================= */
 function acctMonthSum(a, mk) { return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk)).reduce((s, d) => s + signed(d), 0); }
+function lastDep(a, mk) {
+  return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && d.kind !== 'out').sort((x, y) => y.date.localeCompare(x.date) || y.created - x.created)[0];
+}
 function acctBalance(a, until) { return (a.start || 0) + db.deposits.filter(d => d.acct === a.id && d.date <= until).reduce((s, d) => s + signed(d), 0); }
 function monthProgress(mk) {
   let target = 0, done = 0, totalIn = 0;
@@ -566,6 +672,7 @@ function renderSave() {
         <span>残高 <b class="num">${yen(acctBalance(a, end))}</b></span>
       </div>
       ${a.monthly ? `<div class="prog"><div style="width:${ratio * 100}%"></div></div>` : ''}
+      ${CLOUD && lastDep(a, mk) ? `<div class="s" style="font-size:12px;color:var(--sub);margin-top:8px">最後の入金:${esc(memberName(lastDep(a, mk).createdBy))}(${dayLabel(lastDep(a, mk).date)})</div>` : ''}
       <div class="acct-btns">
         ${remain ? `<button class="b-main" data-quick="${a.id}">${yen(remain)} 入れた!</button>` : ''}
         <button class="b-sub" data-dep="${a.id}">金額を入れて記録</button>
@@ -576,7 +683,7 @@ function renderSave() {
   const ds = db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const name = id => (db.accounts.find(a => a.id === id) || { name: '(削除した口座)' }).name;
   $('depList').innerHTML = ds.length ? ds.map(d => `<div class="row-line" data-depid="${d.id}">
-      <div><div class="t">${esc(name(d.acct))}${d.by != null && db.names[d.by] ? `<span class="who ${d.by ? 'w1' : ''}">${esc(db.names[d.by])}</span>` : ''}</div>
+      <div><div class="t">${esc(name(d.acct))}${whoBadge(d)}</div>
       <div class="s">${dayLabel(d.date)}${d.memo ? ' ・ ' + esc(d.memo) : ''}</div></div>
       <div class="num ${d.kind === 'out' ? 'minus' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div></div>`).join('')
     : '<div class="empty">この月の入金はまだありません</div>';
@@ -632,6 +739,7 @@ closeOnBtn(depDlg);
 function renderPicks() {
   $('acctPick').innerHTML = db.accounts.map(a => `<button type="button" class="${a.id === depAcct ? 'on' : ''}">${esc(a.name)}</button>`).join('');
   $('acctPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { depAcct = db.accounts[i].id; renderPicks(); });
+  $('whoPick').hidden = CLOUD;
   $('whoPick').innerHTML = '<span class="lbl">入れた人</span>' + db.names.map((n, i) => `<button type="button" class="${i === depBy ? 'on' : ''}">${esc(n)}</button>`).join('');
   $('whoPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { depBy = i; renderPicks(); });
 }
@@ -646,6 +754,7 @@ function openDep(d, acctId) {
   depForm.date.value = d ? d.date : defaultDate();
   depForm.memo.value = d ? d.memo : '';
   $('depTitle').textContent = d ? '入金記録を修正' : '入金を記録';
+  $('depInfo').innerHTML = d && CLOUD && d.createdBy ? editInfo(d) : '';
   $('depDel').hidden = !d;
   renderPicks();
   depDlg.showModal();
@@ -697,6 +806,13 @@ function renderMe() {
   $('mePick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { meSel = i; renderMe(); });
 }
 $('editNames').onclick = () => {
+  if (CLOUD) {
+    const v = prompt('あなたの表示名(記録に「○○が記録」と出ます)', db.members[myUid] || '');
+    if (v === null || !v.trim()) return;
+    db.members[myUid] = v.trim();
+    F.setDoc(F.doc(fs, 'households', 'main'), { members: { [myUid]: v.trim() } }, { merge: true }).catch(syncErr);
+    render(); return;
+  }
   nameForm.n0.value = db.names[0]; nameForm.n1.value = db.names[1]; meSel = myIndex();
   renderMe(); nameDlg.showModal();
 };
@@ -729,7 +845,7 @@ function renderSpend() {
   for (const e of es) {
     if (e.date !== last) { html += `<div class="day">${dayLabel(e.date)}</div>`; last = e.date; }
     html += `<div class="row-line" data-id="${e.id}">
-      <div><div class="t">${esc(e.cat)}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
+      <div><div class="t">${esc(e.cat)}${whoBadge(e)}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
       <div class="num ${e.type === 'in' ? 'plus' : ''}">${e.type === 'in' ? '+' : ''}${yen(e.amount)}</div></div>`;
   }
   $('list').innerHTML = html;
@@ -802,10 +918,10 @@ $('exportCsv').onclick = () => {
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
   const mk = monthKey(cur);
   const name = id => (db.accounts.find(a => a.id === id) || { name: '' }).name;
-  const lines = ['日付,区分,口座またはカテゴリ,金額,入れた人,メモ'];
+  const lines = ['日付,区分,口座またはカテゴリ,金額,記録した人,メモ'];
   db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => a.date.localeCompare(b.date))
-    .forEach(d => lines.push([d.date, d.kind === 'out' ? '貯金引き出し' : '貯金入金', q(name(d.acct)), d.amount, q(db.names[d.by] || ''), q(d.memo)].join(',')));
-  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入' : '支出', q(e.cat), e.amount, '', q(e.memo)].join(',')));
+    .forEach(d => lines.push([d.date, d.kind === 'out' ? '貯金引き出し' : '貯金入金', q(name(d.acct)), d.amount, q(whoText(d)), q(d.memo)].join(',')));
+  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入' : '支出', q(e.cat), e.amount, q(whoText(e)), q(e.memo)].join(',')));
   download(`kakeibo-${mk}.csv`, '﻿' + lines.join('\n'), 'text/csv');
 };
 $('backup').onclick = () => download(`kakeibo-backup-${todayStr()}.json`, JSON.stringify(db, null, 1), 'application/json');
@@ -822,12 +938,18 @@ $('restoreFile').onchange = async ev => {
   ev.target.value = '';
 };
 
+if (CLOUD) $('editNames').textContent = 'わたしの表示名';
 $('storageNote').textContent = CLOUD
   ? 'データはログインしたふたりだけが見られる場所に保存され、ふたりのiPhoneで同じ内容が見られます。電波がないときに入れた記録は、つながったときに自動で送られます。'
   : 'データはこのiPhoneの中だけに保存され、外部には送られません。機種変更やSafariのデータ削除に備えて、ときどきバックアップしてください。';
 
-if (CLOUD) { render(); startCloud().catch(e => { console.error(e); toast('⚠️ 同期の準備に失敗しました'); }); }
-else { db = loadLocal(); render(); }
+let cloudReady = null;
+if (CLOUD) {
+  render();
+  cloudReady = startCloud();
+  cloudReady.catch(e => { console.error(e); $('lockErr').textContent = '同期の準備に失敗しました。通信を確認してね'; });
+  lock();
+} else { db = loadLocal(); render(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
