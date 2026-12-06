@@ -551,6 +551,8 @@ function offerMigration() {
 // 開くたびにユーザー名とパスワードを確認する。初回はサーバーで確認し、以降はこの端末に保存したハッシュでも照合する
 // (電波がないときでも開けるように)。パスワードそのものは保存しない。
 const CRED_KEY = 'kakeibo.cred';
+// ログイン画面を出す頻度:'stay'=ログアウトするまで出さない / 数字=その日数ごと / 'always'=開くたび
+const LOGIN_MODE = window.KAKEIBO_LOGIN_MODE || 'stay';
 const EMAIL_DOMAIN = window.KAKEIBO_EMAIL_DOMAIN || 'example.com';
 // ログイン画面で使う呼び名 → Firebaseに登録したユーザー名(config.js の KAKEIBO_LOGIN_NAMES)
 const LOGIN_NAMES = window.KAKEIBO_LOGIN_NAMES || {};
@@ -561,7 +563,14 @@ async function hashCred(u, pw, salt) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 function storedCred() { try { return JSON.parse(localStorage.getItem(CRED_KEY)); } catch (e) { return null; } }
-async function saveCred(u, pw) { const salt = uid(); localStorage.setItem(CRED_KEY, JSON.stringify({ user: u, salt, hash: await hashCred(u, pw, salt) })); }
+async function saveCred(u, pw) { const salt = uid(); localStorage.setItem(CRED_KEY, JSON.stringify({ user: u, salt, hash: await hashCred(u, pw, salt), at: Date.now() })); }
+function canSkipLogin() {
+  const c = storedCred();
+  if (!auth || !auth.currentUser || !c) return false;
+  if (LOGIN_MODE === 'always') return false;
+  if (typeof LOGIN_MODE === 'number') return Date.now() - (c.at || 0) < LOGIN_MODE * 86400000;
+  return true;
+}
 function lock() {
   if (!CLOUD) return;
   locked = true;
@@ -610,7 +619,7 @@ $('lockForm').onsubmit = async ev => {
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
-  else if (CLOUD && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60000) lock();
+  else if (CLOUD && LOGIN_MODE === 'always' && !locked && hiddenAt && Date.now() - hiddenAt > 5 * 60000) lock();
 });
 
 /* ================= 画面の状態 ================= */
@@ -1167,7 +1176,8 @@ let cloudReady = null;
 if (CLOUD) {
   render();
   cloudReady = startCloud();
-  cloudReady.catch(e => { console.error(e); $('lockErr').textContent = '同期の準備に失敗しました。通信を確認してね'; });
+  cloudReady.then(() => { if (locked && canSkipLogin()) unlock(); })
+    .catch(e => { console.error(e); $('lockErr').textContent = '同期の準備に失敗しました。通信を確認してね'; });
   lock();
 } else { db = loadLocal(); render(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
