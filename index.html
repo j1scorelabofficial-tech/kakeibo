@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家計簿">
+<meta name="theme-color" content="#f6f6f3">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg">
+<title>家計簿</title>
+<style>
+  :root {
+    --bg:#f6f6f3; --card:#fff; --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5e0;
+    --accent:#2f7d62; --accent-soft:#e3f1ea; --warn:#b26a00; --warn-soft:#fdf0dc; --out:#c0392b; --out-soft:#fbe5e2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --card:#1c1c1e; --ink:#f2f2f7; --sub:#98989f; --line:#2c2c2e;
+            --accent:#4cc38a; --accent-soft:#16372a; --warn:#f0a43a; --warn-soft:#3a2a10; --out:#ff6b5e; --out-soft:#3d1a17; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--ink);
+         padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 150px); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:20px; margin:0; }
+  header button { font-size:24px; background:none; border:none; color:var(--accent); padding:4px 14px; }
+  .card { background:var(--card); border-radius:14px; margin:0 12px 12px; padding:14px 16px; }
+  h2 { font-size:13px; color:var(--sub); font-weight:500; margin:18px 28px 6px; }
+  .num { font-variant-numeric:tabular-nums; }
+  .empty { color:var(--sub); text-align:center; padding:16px 0; font-size:14px; }
+  .note { font-size:12px; color:var(--sub); margin:4px 28px 0; line-height:1.5; }
+
+  .hero { text-align:center; padding:20px 16px; }
+  .hero .status { font-size:15px; font-weight:600; display:inline-block; padding:4px 12px; border-radius:14px; }
+  .hero .big { font-size:34px; font-weight:700; margin:10px 0 2px; }
+  .hero .small { font-size:13px; color:var(--sub); }
+  .st-done { background:var(--accent-soft); color:var(--accent); }
+  .st-part { background:var(--warn-soft); color:var(--warn); }
+  .st-none { background:var(--out-soft); color:var(--out); }
+  .st-idle { background:var(--line); color:var(--sub); }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:12px; }
+  .bar > div { height:100%; background:var(--accent); }
+
+  .acct { padding:14px 16px; }
+  .acct-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .acct-name { font-size:17px; font-weight:600; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:10px; white-space:nowrap; }
+  .acct-mid { display:flex; justify-content:space-between; margin-top:10px; font-size:14px; color:var(--sub); }
+  .acct-mid b { color:var(--ink); font-weight:600; }
+  .acct-btns { display:flex; gap:8px; margin-top:12px; }
+  .acct-btns button { flex:1; font-size:14px; padding:10px 6px; border-radius:10px; border:none; }
+  .b-main { background:var(--accent); color:#fff; font-weight:600; }
+  .b-sub { background:var(--bg); color:var(--ink); }
+
+  .row-line { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row-line:last-child { border-bottom:none; }
+  .row-line .t { font-size:15px; }
+  .row-line .s { font-size:12px; color:var(--sub); }
+  .plus { color:var(--accent); } .minus { color:var(--out); }
+
+  .months { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  .months div { text-align:center; font-size:11px; padding:6px 0; border-radius:8px; }
+
+  .summary { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center; }
+  .summary .label { font-size:12px; color:var(--sub); }
+  .summary .val { font-size:18px; font-weight:600; margin-top:2px; }
+  .cat-row { display:flex; justify-content:space-between; padding:6px 0; font-size:15px; }
+  .cat-row .mini { flex:1; margin:0 10px; align-self:center; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
+  .cat-row .mini > div { height:100%; background:var(--accent); opacity:.7; }
+  .day { font-size:12px; color:var(--sub); padding:10px 0 4px; border-bottom:1px solid var(--line); }
+
+  .settings button { display:block; width:100%; text-align:left; background:none; border:none; color:var(--accent); font-size:15px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .settings button:last-child { border-bottom:none; }
+
+  .fab { position:fixed; right:20px; bottom:calc(env(safe-area-inset-bottom) + 76px); width:58px; height:58px; border-radius:29px;
+         background:var(--accent); color:#fff; font-size:30px; border:none; box-shadow:0 4px 14px rgba(0,0,0,.2); z-index:3; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:1fr 1fr; background:var(--card);
+        border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:3; }
+  nav button { background:none; border:none; padding:10px 0 12px; font-size:12px; color:var(--sub); }
+  nav button span { display:block; font-size:22px; line-height:1.2; }
+  nav button.on { color:var(--accent); font-weight:600; }
+
+  dialog { border:none; border-radius:16px; padding:0; width:min(92vw,420px); background:var(--card); color:var(--ink); }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  form { padding:18px; display:grid; gap:12px; }
+  form .ttl { font-size:17px; font-weight:600; text-align:center; }
+  form label.f { font-size:12px; color:var(--sub); display:grid; gap:4px; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border-radius:10px; padding:3px; }
+  .seg label { text-align:center; padding:8px; border-radius:8px; font-size:15px; }
+  .seg input { display:none; }
+  .seg label:has(input:checked) { background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600; }
+  input[type=number], input[type=date], input[type=text], select {
+    width:100%; font-size:17px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); }
+  input.big { font-size:28px; text-align:right; font-variant-numeric:tabular-nums; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; }
+  .pills button { border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:8px 12px; border-radius:18px; font-size:14px; }
+  .pills button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .btn { font-size:16px; padding:12px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-weight:600; }
+  .btn.ghost { background:var(--bg); color:var(--ink); font-weight:400; }
+  .btn.danger { background:none; color:var(--out); font-weight:400; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <button id="prev" aria-label="前の月">‹</button>
+  <h1 id="month"></h1>
+  <button id="next" aria-label="次の月">›</button>
+</header>
+
+<main id="tab-save">
+  <div class="card hero" id="hero"></div>
+  <h2>口座ごとの入金</h2>
+  <div id="accts"></div>
+  <h2>この月の入金記録</h2>
+  <div class="card" id="depList"></div>
+  <h2 id="yearTitle"></h2>
+  <div class="card" id="yearBox"></div>
+  <h2>口座の設定</h2>
+  <div class="card settings">
+    <button id="addAcct">口座(通帳)を追加する</button>
+  </div>
+</main>
+
+<main id="tab-spend" hidden>
+  <div class="card">
+    <div class="summary">
+      <div><div class="label">支出</div><div class="val num" id="sumOut"></div></div>
+      <div><div class="label">収入</div><div class="val num" id="sumIn"></div></div>
+      <div><div class="label">収支</div><div class="val num" id="sumBal"></div></div>
+    </div>
+  </div>
+  <h2>カテゴリ別の支出</h2>
+  <div class="card" id="cats"></div>
+  <h2>明細</h2>
+  <div class="card" id="list"></div>
+  <h2>カテゴリ</h2>
+  <div class="card settings"><button id="editCats">カテゴリを編集する</button></div>
+</main>
+
+<h2>バックアップ</h2>
+<div class="card settings">
+  <button id="exportCsv">この月をCSVで書き出す</button>
+  <button id="backup">全データをバックアップ(JSON)</button>
+  <button id="restore">バックアップから戻す</button>
+</div>
+<input type="file" id="restoreFile" accept="application/json,.json" hidden>
+<p class="note">データはこのiPhoneの中だけに保存され、外部には送られません。機種変更やSafariのデータ削除に備えて、ときどきバックアップしてください。</p>
+
+<button class="fab" id="fab" aria-label="記録する">＋</button>
+<nav>
+  <button id="nav-save" class="on"><span>🏦</span>貯金</button>
+  <button id="nav-spend"><span>🧾</span>支出</button>
+</nav>
+
+<dialog id="depDlg">
+  <form id="depForm" method="dialog">
+    <div class="ttl" id="depTitle">入金を記録</div>
+    <div class="seg">
+      <label><input type="radio" name="kind" value="in" checked><span>入金</span></label>
+      <label><input type="radio" name="kind" value="out"><span>引き出し</span></label>
+    </div>
+    <input class="big" type="number" name="amount" inputmode="numeric" placeholder="¥0" min="1" required>
+    <div class="pills" id="acctPick"></div>
+    <input type="date" name="date" required>
+    <input type="text" name="memo" placeholder="メモ(任意)">
+    <div class="row">
+      <button type="button" class="btn ghost" data-close>やめる</button>
+      <button type="submit" class="btn">保存</button>
+    </div>
+    <button type="button" class="btn danger" id="depDel" hidden>この記録を削除</button>
+  </form>
+</dialog>
+
+<dialog id="acctDlg">
+  <form id="acctForm" method="dialog">
+    <div class="ttl" id="acctTitle">口座を追加</div>
+    <label class="f">名前<input type="text" name="name" placeholder="例:ゆうちょ 貯金用" required></label>
+    <label class="f">毎月入れる目標額(円)<input type="number" name="monthly" inputmode="numeric" min="0" placeholder="30000"></label>
+    <label class="f">毎月の入金期限(日)※空欄なら期限なし<input type="number" name="due" inputmode="numeric" min="1" max="31" placeholder="25"></label>
+    <label class="f">記録を始める時点の残高(円)<input type="number" name="start" inputmode="numeric" min="0" placeholder="0"></label>
+    <div class="row">
+      <button type="button" class="btn ghost" data-close>やめる</button>
+      <button type="submit" class="btn">保存</button>
+    </div>
+    <button type="button" class="btn danger" id="acctDel" hidden>この口座を削除</button>
+  </form>
+</dialog>
+
+<dialog id="spDlg">
+  <form id="spForm" method="dialog">
+    <div class="seg">
+      <label><input type="radio" name="type" value="out" checked><span>支出</span></label>
+      <label><input type="radio" name="type" value="in"><span>収入</span></label>
+    </div>
+    <input class="big" type="number" name="amount" inputmode="numeric" placeholder="¥0" min="1" required>
+    <div class="pills" id="catPick"></div>
+    <input type="date" name="date" required>
+    <input type="text" name="memo" placeholder="メモ(任意)">
+    <div class="row">
+      <button type="button" class="btn ghost" data-close>やめる</button>
+      <button type="submit" class="btn">保存</button>
+    </div>
+    <button type="button" class="btn danger" id="spDel" hidden>この記録を削除</button>
+  </form>
+</dialog>
+
+<script>
+const KEY = 'kakeibo.v1';
+const DEFAULT_CATS = {
+  out: ['食費','日用品','交通','住居','水道光熱','通信','医療','趣味','交際','衣服','その他'],
+  in: ['給与','副収入','その他']
+};
+const $ = id => document.getElementById(id);
+const yen = n => (n < 0 ? '-' : '') + '¥' + Math.abs(n).toLocaleString('ja-JP');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD = ['日','月','火','水','木','金','土'];
+const dayLabel = s => { const d = new Date(s + 'T00:00'); return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`; };
+
+let db = load();
+let cur = new Date(); cur.setDate(1);
+let tab = 'save';
+
+function load() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  return normalize(d || {});
+}
+function normalize(d) {
+  return {
+    entries: Array.isArray(d.entries) ? d.entries : [],
+    cats: d.cats && d.cats.out ? d.cats : structuredClone(DEFAULT_CATS),
+    accounts: Array.isArray(d.accounts) ? d.accounts : [],
+    deposits: Array.isArray(d.deposits) ? d.deposits : [],
+  };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+function closeOnBtn(dlg) { dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close()); }
+const signed = d => d.kind === 'out' ? -d.amount : d.amount;
+// 表示中の月で、新しい記録に入れる日付(今月なら今日、過去の月なら月末、未来の月なら1日)
+function defaultDate() {
+  const k = monthKey(cur), nowK = monthKey(new Date());
+  if (k === nowK) return todayStr();
+  return k < nowK ? ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0)) : k + '-01';
+}
+
+/* ---------- 貯金 ---------- */
+function acctMonthSum(a, mk) {
+  return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk)).reduce((s, d) => s + signed(d), 0);
+}
+function acctBalance(a, untilDate) {
+  return (a.start || 0) + db.deposits.filter(d => d.acct === a.id && d.date <= untilDate).reduce((s, d) => s + signed(d), 0);
+}
+function statusOf(a, sum, mk) {
+  if (!a.monthly) return { cls: 'st-idle', text: sum > 0 ? '入金あり' : '目標なし' };
+  if (sum >= a.monthly) return { cls: 'st-done', text: '✓ 入金済み' };
+  const now = new Date(), nowMk = monthKey(now);
+  let dueTxt = '', late = false;
+  if (a.due && mk === nowMk) {
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const left = Math.min(a.due, last) - now.getDate();
+    dueTxt = left > 0 ? `・期限まであと${left}日` : left === 0 ? '・今日が期限' : '・期限すぎ';
+    late = left < 0;
+  } else if (mk < nowMk) { dueTxt = '・月が終了'; late = true; }
+  if (sum > 0) return { cls: late ? 'st-none' : 'st-part', text: `一部入金${dueTxt}` };
+  return { cls: late ? 'st-none' : 'st-part', text: `未入金${dueTxt}` };
+}
+function renderSave() {
+  const mk = monthKey(cur);
+  const endOfMonth = ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
+  const hero = $('hero');
+  if (!db.accounts.length) {
+    hero.innerHTML = `<div class="small">まず貯金用の口座(通帳)を登録しましょう</div>
+      <button class="btn" style="margin-top:14px;width:100%" id="heroAdd">口座を追加する</button>`;
+    $('heroAdd').onclick = () => openAcct(null);
+  } else {
+    let target = 0, done = 0, totalIn = 0;
+    db.accounts.forEach(a => {
+      const s = acctMonthSum(a, mk);
+      totalIn += s;
+      if (a.monthly) { target += a.monthly; done += Math.max(0, Math.min(s, a.monthly)); }
+    });
+    const left = target - done;
+    let st;
+    if (!target) st = `<span class="status st-idle">目標額が未設定です</span>`;
+    else if (left === 0) st = `<span class="status st-done">✓ この月の貯金は完了</span>`;
+    else st = `<span class="status ${done ? 'st-part' : 'st-none'}">あと ${yen(left)} 入れる</span>`;
+    hero.innerHTML = `${st}
+      <div class="big num">${yen(totalIn)}</div>
+      <div class="small">この月の入金${target ? ` / 目標 ${yen(target)}` : ''}</div>
+      ${target ? `<div class="bar"><div style="width:${Math.min(100, done / target * 100)}%"></div></div>` : ''}`;
+  }
+
+  $('accts').innerHTML = db.accounts.map(a => {
+    const sum = acctMonthSum(a, mk);
+    const st = statusOf(a, sum, mk);
+    const remain = a.monthly ? Math.max(0, a.monthly - sum) : 0;
+    return `<div class="card acct">
+      <div class="acct-top"><span class="acct-name">${esc(a.name)}</span><span class="chip ${st.cls}">${st.text}</span></div>
+      <div class="acct-mid">
+        <span>この月 <b class="num">${yen(sum)}</b>${a.monthly ? ` / ${yen(a.monthly)}` : ''}</span>
+        <span>残高 <b class="num">${yen(acctBalance(a, endOfMonth))}</b></span>
+      </div>
+      <div class="acct-btns">
+        ${remain ? `<button class="b-main" data-quick="${a.id}">${yen(remain)} 入れた</button>` : ''}
+        <button class="b-sub" data-dep="${a.id}">金額を入れて記録</button>
+        <button class="b-sub" data-edit="${a.id}" style="flex:0 0 52px">設定</button>
+      </div></div>`;
+  }).join('');
+
+  const ds = db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const name = id => (db.accounts.find(a => a.id === id) || { name: '(削除した口座)' }).name;
+  $('depList').innerHTML = ds.length ? ds.map(d => `<div class="row-line" data-depid="${d.id}">
+      <div><div class="t">${esc(name(d.acct))}</div><div class="s">${dayLabel(d.date)}${d.memo ? ' ・ ' + esc(d.memo) : ''}</div></div>
+      <div class="num ${d.kind === 'out' ? 'minus' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div></div>`).join('')
+    : '<div class="empty">この月の入金はまだありません</div>';
+
+  const y = cur.getFullYear();
+  $('yearTitle').textContent = `${y}年の入金チェック`;
+  if (!db.accounts.length) { $('yearBox').innerHTML = '<div class="empty">口座を登録すると表示されます</div>'; return; }
+  const yearSum = db.deposits.filter(d => d.date.startsWith(y + '-')).reduce((s, d) => s + signed(d), 0);
+  const nowMk = monthKey(new Date());
+  const targets = db.accounts.filter(a => a.monthly);
+  // 記録を始めた月より前は判定しない(口座の登録日か、最初の入金日のうち早いほう)
+  const starts = [...db.accounts.map(a => a.created).filter(Boolean), ...db.deposits.map(d => d.date)].sort();
+  const startMk = starts.length ? starts[0].slice(0, 7) : nowMk;
+  let cells = '';
+  for (let m = 1; m <= 12; m++) {
+    const k = `${y}-${pad(m)}`;
+    let cls = 'st-idle', mark = '–';
+    if (k <= nowMk && k >= startMk && targets.length) {
+      const ok = targets.every(a => acctMonthSum(a, k) >= a.monthly);
+      const any = targets.some(a => acctMonthSum(a, k) > 0);
+      if (ok) { cls = 'st-done'; mark = '✓'; }
+      else if (k === nowMk) { cls = any ? 'st-part' : 'st-idle'; mark = any ? '△' : '…'; }
+      else { cls = any ? 'st-part' : 'st-none'; mark = any ? '△' : '✕'; }
+    }
+    cells += `<div class="${cls}">${m}月<br>${mark}</div>`;
+  }
+  $('yearBox').innerHTML = `<div class="months">${cells}</div>
+    <div class="row-line" style="margin-top:8px"><span class="t">${y}年の貯金合計</span><span class="num t"><b>${yen(yearSum)}</b></span></div>
+    <div class="s" style="font-size:12px;color:var(--sub)">✓ 目標達成 △ 一部 ✕ 入金なし … 今月まだ</div>`;
+}
+$('accts').onclick = ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.quick) {
+    const a = db.accounts.find(x => x.id === b.dataset.quick);
+    const remain = a.monthly - acctMonthSum(a, monthKey(cur));
+    if (remain <= 0) return;
+    db.deposits.push({ id: uid(), created: Date.now(), acct: a.id, kind: 'in', amount: remain, date: defaultDate(), memo: '' });
+    save(); render();
+  } else if (b.dataset.dep) openDep(null, b.dataset.dep);
+  else if (b.dataset.edit) openAcct(db.accounts.find(x => x.id === b.dataset.edit));
+};
+$('depList').onclick = ev => {
+  const r = ev.target.closest('[data-depid]'); if (!r) return;
+  openDep(db.deposits.find(d => d.id === r.dataset.depid));
+};
+
+const depDlg = $('depDlg'), depForm = $('depForm');
+let depEditing = null, depAcct = null;
+closeOnBtn(depDlg);
+function renderAcctPick() {
+  const box = $('acctPick');
+  box.innerHTML = db.accounts.map(a => `<button type="button" class="${a.id === depAcct ? 'on' : ''}">${esc(a.name)}</button>`).join('');
+  box.querySelectorAll('button').forEach((b, i) => b.onclick = () => { depAcct = db.accounts[i].id; renderAcctPick(); });
+}
+function openDep(d, acctId) {
+  if (!db.accounts.length) { openAcct(null); return; }
+  depEditing = d ? d.id : null;
+  depForm.reset();
+  depAcct = d ? d.acct : (acctId || db.accounts[0].id);
+  depForm.kind.value = d ? d.kind : 'in';
+  depForm.amount.value = d ? d.amount : '';
+  depForm.date.value = d ? d.date : defaultDate();
+  depForm.memo.value = d ? d.memo : '';
+  $('depTitle').textContent = d ? '入金記録を修正' : '入金を記録';
+  $('depDel').hidden = !d;
+  renderAcctPick();
+  depDlg.showModal();
+}
+depForm.onsubmit = ev => {
+  const amount = Math.round(Number(depForm.amount.value));
+  if (!amount || amount <= 0) { ev.preventDefault(); return; }
+  const data = { acct: depAcct, kind: depForm.kind.value, amount, date: depForm.date.value, memo: depForm.memo.value.trim() };
+  if (depEditing) Object.assign(db.deposits.find(d => d.id === depEditing), data);
+  else db.deposits.push({ id: uid(), created: Date.now(), ...data });
+  save(); jumpTo(data.date); render();
+};
+$('depDel').onclick = () => {
+  if (!confirm('この記録を削除しますか?')) return;
+  db.deposits = db.deposits.filter(d => d.id !== depEditing);
+  save(); depDlg.close(); render();
+};
+
+const acctDlg = $('acctDlg'), acctForm = $('acctForm');
+let acctEditing = null;
+closeOnBtn(acctDlg);
+function openAcct(a) {
+  acctEditing = a ? a.id : null;
+  acctForm.reset();
+  if (a) { acctForm.name.value = a.name; acctForm.monthly.value = a.monthly || ''; acctForm.due.value = a.due || ''; acctForm.start.value = a.start || ''; }
+  $('acctTitle').textContent = a ? '口座の設定' : '口座を追加';
+  $('acctDel').hidden = !a;
+  acctDlg.showModal();
+}
+acctForm.onsubmit = () => {
+  const n = v => Math.max(0, Math.round(Number(v)) || 0);
+  const data = { name: acctForm.name.value.trim() || '貯金', monthly: n(acctForm.monthly.value),
+                 due: Math.min(31, n(acctForm.due.value)), start: n(acctForm.start.value) };
+  if (acctEditing) Object.assign(db.accounts.find(a => a.id === acctEditing), data);
+  else db.accounts.push({ id: uid(), created: todayStr(), ...data });
+  save(); render();
+};
+$('acctDel').onclick = () => {
+  const cnt = db.deposits.filter(d => d.acct === acctEditing).length;
+  if (!confirm(`この口座と入金記録${cnt}件を削除しますか?`)) return;
+  db.accounts = db.accounts.filter(a => a.id !== acctEditing);
+  db.deposits = db.deposits.filter(d => d.acct !== acctEditing);
+  save(); acctDlg.close(); render();
+};
+$('addAcct').onclick = () => openAcct(null);
+
+/* ---------- 支出 ---------- */
+function monthEntries() {
+  const k = monthKey(cur);
+  return db.entries.filter(e => e.date.startsWith(k)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+}
+function renderSpend() {
+  const es = monthEntries();
+  const out = es.filter(e => e.type === 'out').reduce((s, e) => s + e.amount, 0);
+  const inc = es.filter(e => e.type === 'in').reduce((s, e) => s + e.amount, 0);
+  $('sumOut').textContent = yen(out); $('sumIn').textContent = yen(inc); $('sumBal').textContent = yen(inc - out);
+  const byCat = {};
+  es.filter(e => e.type === 'out').forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amount);
+  const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const max = rows.length ? rows[0][1] : 1;
+  $('cats').innerHTML = rows.length
+    ? rows.map(([c, v]) => `<div class="cat-row"><span>${esc(c)}</span><div class="mini"><div style="width:${v / max * 100}%"></div></div><span class="num">${yen(v)}</span></div>`).join('')
+    : '<div class="empty">まだ支出がありません</div>';
+  if (!es.length) { $('list').innerHTML = '<div class="empty">右下の＋から記録しましょう</div>'; return; }
+  let html = '', last = '';
+  for (const e of es) {
+    if (e.date !== last) { html += `<div class="day">${dayLabel(e.date)}</div>`; last = e.date; }
+    html += `<div class="row-line" data-id="${e.id}">
+      <div><div class="t">${esc(e.cat)}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
+      <div class="num ${e.type === 'in' ? 'plus' : ''}">${e.type === 'in' ? '+' : ''}${yen(e.amount)}</div></div>`;
+  }
+  $('list').innerHTML = html;
+}
+const spDlg = $('spDlg'), spForm = $('spForm');
+let spEditing = null, pickedCat = null;
+closeOnBtn(spDlg);
+function renderCatPick() {
+  const cats = db.cats[spForm.type.value];
+  if (!cats.includes(pickedCat)) pickedCat = cats[0];
+  $('catPick').innerHTML = cats.map(c => `<button type="button" class="${c === pickedCat ? 'on' : ''}">${esc(c)}</button>`).join('');
+  $('catPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { pickedCat = cats[i]; renderCatPick(); });
+}
+function openSpend(e) {
+  spEditing = e ? e.id : null;
+  spForm.reset();
+  spForm.type.value = e ? e.type : 'out';
+  spForm.amount.value = e ? e.amount : '';
+  spForm.date.value = e ? e.date : defaultDate();
+  spForm.memo.value = e ? e.memo : '';
+  pickedCat = e ? e.cat : null;
+  renderCatPick();
+  $('spDel').hidden = !e;
+  spDlg.showModal();
+}
+spForm.querySelectorAll('input[name=type]').forEach(r => r.onchange = () => { pickedCat = null; renderCatPick(); });
+spForm.onsubmit = ev => {
+  const amount = Math.round(Number(spForm.amount.value));
+  if (!amount || amount <= 0) { ev.preventDefault(); return; }
+  const data = { type: spForm.type.value, amount, cat: pickedCat, date: spForm.date.value, memo: spForm.memo.value.trim() };
+  if (spEditing) Object.assign(db.entries.find(e => e.id === spEditing), data);
+  else db.entries.push({ id: uid(), created: Date.now(), ...data });
+  save(); jumpTo(data.date); render();
+};
+$('spDel').onclick = () => {
+  if (!confirm('この記録を削除しますか?')) return;
+  db.entries = db.entries.filter(e => e.id !== spEditing);
+  save(); spDlg.close(); render();
+};
+$('list').onclick = ev => { const r = ev.target.closest('[data-id]'); if (r) openSpend(db.entries.find(e => e.id === r.dataset.id)); };
+$('editCats').onclick = () => {
+  const split = s => s.split(/[,、]/).map(x => x.trim()).filter(Boolean);
+  const o = prompt('支出カテゴリ(カンマ区切り)', db.cats.out.join(',')); if (o === null) return;
+  const i = prompt('収入カテゴリ(カンマ区切り)', db.cats.in.join(',')); if (i === null) return;
+  db.cats = { out: split(o).length ? split(o) : DEFAULT_CATS.out, in: split(i).length ? split(i) : DEFAULT_CATS.in };
+  save();
+};
+
+/* ---------- 共通 ---------- */
+function jumpTo(date) { const [y, m] = date.split('-').map(Number); cur = new Date(y, m - 1, 1); }
+function render() {
+  $('month').textContent = `${cur.getFullYear()}年${cur.getMonth() + 1}月`;
+  $('tab-save').hidden = tab !== 'save';
+  $('tab-spend').hidden = tab !== 'spend';
+  $('nav-save').classList.toggle('on', tab === 'save');
+  $('nav-spend').classList.toggle('on', tab === 'spend');
+  tab === 'save' ? renderSave() : renderSpend();
+}
+$('nav-save').onclick = () => { tab = 'save'; render(); scrollTo(0, 0); };
+$('nav-spend').onclick = () => { tab = 'spend'; render(); scrollTo(0, 0); };
+$('fab').onclick = () => tab === 'save' ? openDep(null) : openSpend(null);
+$('prev').onclick = () => { cur.setMonth(cur.getMonth() - 1); render(); };
+$('next').onclick = () => { cur.setMonth(cur.getMonth() + 1); render(); };
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('exportCsv').onclick = () => {
+  const q = s => `"${String(s).replace(/"/g, '""')}"`;
+  const mk = monthKey(cur);
+  const name = id => (db.accounts.find(a => a.id === id) || { name: '' }).name;
+  const lines = ['日付,区分,口座またはカテゴリ,金額,メモ'];
+  db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => a.date.localeCompare(b.date))
+    .forEach(d => lines.push([d.date, d.kind === 'out' ? '貯金引き出し' : '貯金入金', q(name(d.acct)), d.amount, q(d.memo)].join(',')));
+  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入' : '支出', q(e.cat), e.amount, q(e.memo)].join(',')));
+  download(`kakeibo-${mk}.csv`, '﻿' + lines.join('\n'), 'text/csv');
+};
+$('backup').onclick = () => download(`kakeibo-backup-${todayStr()}.json`, JSON.stringify(db, null, 1), 'application/json');
+$('restore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (typeof d !== 'object' || !d) throw 0;
+    const n = normalize(d);
+    if (!confirm(`口座${n.accounts.length}件・入金${n.deposits.length}件・支出${n.entries.length}件で、今のデータを置き換えます。よろしいですか?`)) return;
+    db = n; save(); render();
+  } catch (e) { alert('バックアップファイルを読み込めませんでした'); }
+  ev.target.value = '';
+};
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
