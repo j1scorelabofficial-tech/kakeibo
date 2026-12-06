@@ -5,7 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /households/main/{document=**} {
       allow read, write: if request.auth != null
-        && request.auth.uid in ['ここに1人目のUID', 'ここに2人目のUID'];
+        && request.auth.uid in ['twz9dm5g6GQkNZQWVhNtL0y9beH3', 'T2JXpMn13gbBwnSqXSrcRvcx4U52'];
     }
   }
 }
