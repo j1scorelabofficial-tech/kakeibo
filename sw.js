@@ -1,19 +1,19 @@
-// オフラインでも開けるようにアプリ本体をキャッシュする
-const CACHE = 'kakeibo-v2';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png'];
+// オフラインでも開けるように、アプリ本体(同じサイトのファイル)だけをキャッシュする
+const CACHE = 'kakeibo-v3';
+const FILES = ['./', 'index.html', 'config.js', 'firebase.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
-// ネット優先、つながらなければキャッシュ(更新をすぐ反映するため)
+// ネット優先、つながらなければキャッシュ。Firebaseなど他サイトへの通信には触れない
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();

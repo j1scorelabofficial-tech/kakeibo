@@ -6,109 +6,168 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="家計簿">
-<meta name="theme-color" content="#f6f6f3">
+<meta name="apple-mobile-web-app-title" content="ふたりの貯金">
+<meta name="theme-color" content="#fff6dc">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg">
-<title>家計簿</title>
+<title>ふたりの貯金</title>
 <style>
   :root {
-    --bg:#f6f6f3; --card:#fff; --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5e0;
-    --accent:#2f7d62; --accent-soft:#e3f1ea; --warn:#b26a00; --warn-soft:#fdf0dc; --out:#c0392b; --out-soft:#fbe5e2;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#111; --card:#1c1c1e; --ink:#f2f2f7; --sub:#98989f; --line:#2c2c2e;
-            --accent:#4cc38a; --accent-soft:#16372a; --warn:#f0a43a; --warn-soft:#3a2a10; --out:#ff6b5e; --out-soft:#3d1a17; }
+    --bg:#fff6dc; --card:#fffdf6; --ink:#4a3424; --sub:#9a8068; --line:#f1e4c4;
+    --sun:#f7c531; --sun-deep:#f0a31a; --seed:#6b4423; --leaf:#7aa65a; --leaf-soft:#e7f1dc;
+    --pink:#f39a8d; --pink-soft:#fde6e1; --warn:#c77c0c; --warn-soft:#fff0cc;
+    --shadow:0 3px 0 #f0dfb5, 0 6px 18px rgba(160,110,40,.10);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif; background:var(--bg); color:var(--ink);
-         padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 150px); }
-  header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; position:sticky; top:0; background:var(--bg); z-index:2; }
-  header h1 { font-size:20px; margin:0; }
-  header button { font-size:24px; background:none; border:none; color:var(--accent); padding:4px 14px; }
-  .card { background:var(--card); border-radius:14px; margin:0 12px 12px; padding:14px 16px; }
-  h2 { font-size:13px; color:var(--sub); font-weight:500; margin:18px 28px 6px; }
+  html { background:var(--bg); }
+  body { margin:0; color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c",-apple-system,sans-serif;
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 150px);
+    background-color:var(--bg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg opacity='.16'%3E%3Cg transform='translate(30 34)'%3E%3Cg fill='%23f0a31a'%3E%3Cellipse rx='4' ry='9' transform='translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(315) translate(0 -9)'/%3E%3C/g%3E%3Ccircle r='6' fill='%236b4423'/%3E%3C/g%3E%3Cg transform='translate(102 100) scale(.7)'%3E%3Cg fill='%23f0a31a'%3E%3Cellipse rx='4' ry='9' transform='translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(45) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(90) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(135) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(180) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(225) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(270) translate(0 -9)'/%3E%3Cellipse rx='4' ry='9' transform='rotate(315) translate(0 -9)'/%3E%3C/g%3E%3Ccircle r='6' fill='%236b4423'/%3E%3C/g%3E%3Ccircle cx='100' cy='30' r='2.5' fill='%237aa65a'/%3E%3Ccircle cx='28' cy='112' r='2.5' fill='%237aa65a'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  header { display:flex; align-items:center; justify-content:space-between; padding:10px 12px 6px; position:sticky; top:0; z-index:4;
+           background:linear-gradient(var(--bg) 75%, rgba(255,246,220,0)); }
+  header h1 { font-size:19px; margin:0; letter-spacing:.04em; }
+  header h1 small { display:block; font-size:11px; color:var(--sub); font-weight:400; text-align:center; letter-spacing:.1em; }
+  header button { width:40px; height:40px; border-radius:20px; background:var(--card); border:2px solid var(--line); color:var(--sun-deep); font-size:20px; font-weight:700; }
+  .card { background:var(--card); border-radius:22px; margin:0 14px 14px; padding:16px 18px; box-shadow:var(--shadow); }
+  h2 { font-size:14px; color:var(--seed); font-weight:700; margin:22px 26px 8px; display:flex; align-items:center; gap:6px; }
+  h2::before { content:"🌻"; font-size:14px; }
   .num { font-variant-numeric:tabular-nums; }
-  .empty { color:var(--sub); text-align:center; padding:16px 0; font-size:14px; }
-  .note { font-size:12px; color:var(--sub); margin:4px 28px 0; line-height:1.5; }
+  .empty { color:var(--sub); text-align:center; padding:14px 0; font-size:14px; }
+  .note { font-size:12px; color:var(--sub); margin:6px 26px 0; line-height:1.6; }
 
-  .hero { text-align:center; padding:20px 16px; }
-  .hero .status { font-size:15px; font-weight:600; display:inline-block; padding:4px 12px; border-radius:14px; }
-  .hero .big { font-size:34px; font-weight:700; margin:10px 0 2px; }
-  .hero .small { font-size:13px; color:var(--sub); }
-  .st-done { background:var(--accent-soft); color:var(--accent); }
+  /* ヒーロー:育つひまわり */
+  .hero { text-align:center; padding:18px 16px 20px; position:relative; overflow:hidden;
+          background:radial-gradient(circle at 50% 0%, #fff3c4 0%, var(--card) 60%); }
+  .hero .flower { width:170px; height:200px; display:block; margin:0 auto -6px; }
+  .hero .flower .petal { transition:fill .6s ease, transform .6s ease; }
+  .hero .cheer { font-size:14px; color:var(--seed); margin-top:4px; }
+  .hero .big { font-size:36px; font-weight:800; margin:6px 0 0; color:var(--seed); }
+  .hero .small { font-size:13px; color:var(--sub); margin-top:2px; }
+  .pill { font-size:14px; font-weight:700; display:inline-block; padding:6px 14px; border-radius:16px; margin-top:10px; }
+  .st-done { background:var(--leaf-soft); color:#4f7a35; }
   .st-part { background:var(--warn-soft); color:var(--warn); }
-  .st-none { background:var(--out-soft); color:var(--out); }
-  .st-idle { background:var(--line); color:var(--sub); }
-  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:12px; }
-  .bar > div { height:100%; background:var(--accent); }
+  .st-none { background:var(--pink-soft); color:#c45a4a; }
+  .st-idle { background:#f3ecdd; color:var(--sub); }
+  .total { display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:2px dashed var(--line); font-size:13px; color:var(--sub); }
+  .total b { font-size:18px; color:var(--seed); }
 
-  .acct { padding:14px 16px; }
+  .acct { padding:16px 18px; }
   .acct-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .acct-name { font-size:17px; font-weight:600; }
-  .chip { font-size:12px; padding:3px 9px; border-radius:10px; white-space:nowrap; }
-  .acct-mid { display:flex; justify-content:space-between; margin-top:10px; font-size:14px; color:var(--sub); }
-  .acct-mid b { color:var(--ink); font-weight:600; }
-  .acct-btns { display:flex; gap:8px; margin-top:12px; }
-  .acct-btns button { flex:1; font-size:14px; padding:10px 6px; border-radius:10px; border:none; }
-  .b-main { background:var(--accent); color:#fff; font-weight:600; }
-  .b-sub { background:var(--bg); color:var(--ink); }
+  .acct-name { font-size:17px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .acct-name svg { flex:0 0 auto; }
+  .chip { font-size:12px; padding:4px 10px; border-radius:12px; white-space:nowrap; font-weight:700; }
+  .acct-mid { display:flex; justify-content:space-between; margin-top:12px; font-size:13px; color:var(--sub); }
+  .acct-mid b { color:var(--ink); font-size:15px; }
+  .prog { height:12px; background:#f6ecd2; border-radius:6px; overflow:hidden; margin-top:8px; }
+  .prog > div { height:100%; border-radius:6px; background:repeating-linear-gradient(-45deg, var(--sun) 0 8px, #ffd65c 8px 16px); transition:width .6s; }
+  .acct-btns { display:flex; gap:8px; margin-top:14px; }
+  .acct-btns button { flex:1; font-family:inherit; font-size:14px; padding:12px 6px; border-radius:16px; border:none; font-weight:700; }
+  .b-main { background:var(--sun); color:var(--seed); box-shadow:0 3px 0 var(--sun-deep); }
+  .b-main:active { transform:translateY(2px); box-shadow:0 1px 0 var(--sun-deep); }
+  .b-sub { background:#f8efd9; color:var(--seed); }
 
-  .row-line { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row-line { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:2px dotted var(--line); gap:10px; }
   .row-line:last-child { border-bottom:none; }
   .row-line .t { font-size:15px; }
-  .row-line .s { font-size:12px; color:var(--sub); }
-  .plus { color:var(--accent); } .minus { color:var(--out); }
+  .row-line .s { font-size:12px; color:var(--sub); margin-top:2px; }
+  .who { display:inline-block; font-size:11px; padding:1px 7px; border-radius:8px; background:var(--warn-soft); color:var(--warn); margin-left:4px; }
+  .who.w1 { background:var(--pink-soft); color:#c45a4a; }
+  .plus { color:#5d8f3e; font-weight:700; } .minus { color:#c45a4a; font-weight:700; }
 
-  .months { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
-  .months div { text-align:center; font-size:11px; padding:6px 0; border-radius:8px; }
+  .months { display:grid; grid-template-columns:repeat(6,1fr); gap:4px 2px; }
+  .months div { text-align:center; font-size:11px; color:var(--sub); }
+  .months svg { display:block; margin:0 auto 2px; }
+  .legend { font-size:11px; color:var(--sub); margin-top:10px; text-align:center; }
 
   .summary { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center; }
   .summary .label { font-size:12px; color:var(--sub); }
-  .summary .val { font-size:18px; font-weight:600; margin-top:2px; }
-  .cat-row { display:flex; justify-content:space-between; padding:6px 0; font-size:15px; }
-  .cat-row .mini { flex:1; margin:0 10px; align-self:center; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
-  .cat-row .mini > div { height:100%; background:var(--accent); opacity:.7; }
-  .day { font-size:12px; color:var(--sub); padding:10px 0 4px; border-bottom:1px solid var(--line); }
+  .summary .val { font-size:18px; font-weight:700; margin-top:2px; }
+  .cat-row { display:flex; justify-content:space-between; padding:7px 0; font-size:15px; }
+  .cat-row .mini { flex:1; margin:0 10px; align-self:center; height:10px; background:#f6ecd2; border-radius:5px; overflow:hidden; }
+  .cat-row .mini > div { height:100%; background:var(--sun); border-radius:5px; }
+  .day { font-size:12px; color:var(--sub); padding:10px 0 4px; border-bottom:2px dotted var(--line); }
 
-  .settings button { display:block; width:100%; text-align:left; background:none; border:none; color:var(--accent); font-size:15px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .settings button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border:none; font-family:inherit;
+                     color:var(--seed); font-size:15px; padding:12px 0; border-bottom:2px dotted var(--line); }
+  .settings button::after { content:"›"; color:var(--sub); }
   .settings button:last-child { border-bottom:none; }
+  .sync { font-size:12px; color:var(--sub); text-align:center; margin:4px 0 0; }
 
-  .fab { position:fixed; right:20px; bottom:calc(env(safe-area-inset-bottom) + 76px); width:58px; height:58px; border-radius:29px;
-         background:var(--accent); color:#fff; font-size:30px; border:none; box-shadow:0 4px 14px rgba(0,0,0,.2); z-index:3; }
-  nav { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:1fr 1fr; background:var(--card);
-        border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:3; }
-  nav button { background:none; border:none; padding:10px 0 12px; font-size:12px; color:var(--sub); }
-  nav button span { display:block; font-size:22px; line-height:1.2; }
-  nav button.on { color:var(--accent); font-weight:600; }
+  .fab { position:fixed; right:18px; bottom:calc(env(safe-area-inset-bottom) + 80px); width:64px; height:64px; border-radius:32px;
+         background:var(--sun); color:var(--seed); font-size:34px; font-weight:700; border:4px solid #fff; box-shadow:0 4px 0 var(--sun-deep), 0 8px 18px rgba(160,110,40,.25); z-index:5; }
+  nav { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 8px); display:grid; grid-template-columns:1fr 1fr;
+        background:var(--card); border-radius:24px; box-shadow:var(--shadow); z-index:5; overflow:hidden; }
+  nav button { background:none; border:none; padding:9px 0 10px; font-size:12px; color:var(--sub); font-family:inherit; }
+  nav button span { display:block; font-size:22px; line-height:1.2; filter:grayscale(1); opacity:.6; }
+  nav button.on { color:var(--seed); font-weight:700; background:#fff3c4; }
+  nav button.on span { filter:none; opacity:1; }
 
-  dialog { border:none; border-radius:16px; padding:0; width:min(92vw,420px); background:var(--card); color:var(--ink); }
-  dialog::backdrop { background:rgba(0,0,0,.35); }
-  form { padding:18px; display:grid; gap:12px; }
-  form .ttl { font-size:17px; font-weight:600; text-align:center; }
+  dialog { border:none; border-radius:26px; padding:0; width:min(92vw,420px); background:var(--card); color:var(--ink); box-shadow:0 10px 40px rgba(110,70,20,.25); }
+  dialog::backdrop { background:rgba(90,60,20,.35); }
+  form { padding:20px; display:grid; gap:12px; }
+  form .ttl { font-size:17px; font-weight:700; text-align:center; color:var(--seed); }
+  form .ttl::before { content:"🌻 "; }
   form label.f { font-size:12px; color:var(--sub); display:grid; gap:4px; }
-  .seg { display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border-radius:10px; padding:3px; }
-  .seg label { text-align:center; padding:8px; border-radius:8px; font-size:15px; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; background:#f8efd9; border-radius:14px; padding:4px; }
+  .seg label { text-align:center; padding:9px; border-radius:11px; font-size:15px; color:var(--sub); }
   .seg input { display:none; }
-  .seg label:has(input:checked) { background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600; }
-  input[type=number], input[type=date], input[type=text], select {
-    width:100%; font-size:17px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); }
-  input.big { font-size:28px; text-align:right; font-variant-numeric:tabular-nums; }
+  .seg label:has(input:checked) { background:#fff; color:var(--seed); font-weight:700; box-shadow:0 2px 0 var(--line); }
+  input[type=number], input[type=date], input[type=text], input[type=email], input[type=password] {
+    width:100%; font-family:inherit; font-size:17px; padding:11px 14px; border:2px solid var(--line); border-radius:14px; background:#fffaf0; color:var(--ink); }
+  input:focus { outline:none; border-color:var(--sun); }
+  input.big { font-size:30px; text-align:right; font-weight:700; color:var(--seed); }
   .pills { display:flex; flex-wrap:wrap; gap:8px; }
-  .pills button { border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:8px 12px; border-radius:18px; font-size:14px; }
-  .pills button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .pills button { font-family:inherit; border:2px solid var(--line); background:#fffaf0; color:var(--ink); padding:8px 13px; border-radius:18px; font-size:14px; }
+  .pills button.on { background:var(--sun); border-color:var(--sun-deep); color:var(--seed); font-weight:700; }
+  .pills .lbl { font-size:12px; color:var(--sub); width:100%; margin-bottom:-4px; }
   .row { display:flex; gap:8px; } .row > * { flex:1; }
-  .btn { font-size:16px; padding:12px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-weight:600; }
-  .btn.ghost { background:var(--bg); color:var(--ink); font-weight:400; }
-  .btn.danger { background:none; color:var(--out); font-weight:400; }
+  .btn { font-family:inherit; font-size:16px; padding:13px; border-radius:16px; border:none; background:var(--sun); color:var(--seed); font-weight:700; box-shadow:0 3px 0 var(--sun-deep); }
+  .btn.ghost { background:#f8efd9; box-shadow:none; font-weight:400; }
+  .btn.danger { background:none; box-shadow:none; color:#c45a4a; font-weight:400; }
   [hidden] { display:none !important; }
+
+  /* ログイン画面 */
+  #login { position:fixed; inset:0; z-index:20; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:24px; }
+  #login .box { width:100%; max-width:360px; text-align:center; }
+  #login h1 { font-size:24px; color:var(--seed); margin:6px 0 4px; }
+  #login p { color:var(--sub); font-size:13px; margin:0 0 18px; }
+  #login form { padding:0; }
+  #loginErr { color:#c45a4a; font-size:13px; min-height:1em; }
+
+  /* 達成のお祝い */
+  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 160px); transform:translateX(-50%) translateY(20px); opacity:0;
+           background:var(--seed); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:30; transition:all .3s; pointer-events:none; white-space:nowrap; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .petal-fall { position:fixed; top:-30px; z-index:29; pointer-events:none; animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(540deg); opacity:.2; } }
+  @keyframes pop { 0% { transform:scale(.8); } 60% { transform:scale(1.08); } 100% { transform:scale(1); } }
+  .pop { animation:pop .5s ease; }
 </style>
 </head>
 <body>
+
+<div id="login" hidden>
+  <div class="box">
+    <div id="loginFlower"></div>
+    <h1>ふたりの貯金</h1>
+    <p>ふたりで同じ家計簿を見るためにログインします</p>
+    <form id="loginForm">
+      <input type="email" name="email" placeholder="メールアドレス" autocomplete="username" required>
+      <input type="password" name="password" placeholder="パスワード" autocomplete="current-password" required>
+      <button class="btn" type="submit">ログイン</button>
+      <div id="loginErr"></div>
+    </form>
+  </div>
+</div>
+
 <header>
   <button id="prev" aria-label="前の月">‹</button>
-  <h1 id="month"></h1>
+  <h1><small id="year"></small><span id="month"></span></h1>
   <button id="next" aria-label="次の月">›</button>
 </header>
 
@@ -120,9 +179,10 @@
   <div class="card" id="depList"></div>
   <h2 id="yearTitle"></h2>
   <div class="card" id="yearBox"></div>
-  <h2>口座の設定</h2>
+  <h2>設定</h2>
   <div class="card settings">
     <button id="addAcct">口座(通帳)を追加する</button>
+    <button id="editNames">ふたりの名前</button>
   </div>
 </main>
 
@@ -147,15 +207,17 @@
   <button id="exportCsv">この月をCSVで書き出す</button>
   <button id="backup">全データをバックアップ(JSON)</button>
   <button id="restore">バックアップから戻す</button>
+  <button id="logout" hidden>ログアウト</button>
 </div>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
-<p class="note">データはこのiPhoneの中だけに保存され、外部には送られません。機種変更やSafariのデータ削除に備えて、ときどきバックアップしてください。</p>
+<p class="note" id="storageNote"></p>
 
 <button class="fab" id="fab" aria-label="記録する">＋</button>
 <nav>
-  <button id="nav-save" class="on"><span>🏦</span>貯金</button>
-  <button id="nav-spend"><span>🧾</span>支出</button>
+  <button id="nav-save" class="on"><span>🌻</span>ふたりの貯金</button>
+  <button id="nav-spend"><span>🧾</span>支出メモ</button>
 </nav>
+<div class="toast" id="toast"></div>
 
 <dialog id="depDlg">
   <form id="depForm" method="dialog">
@@ -166,6 +228,7 @@
     </div>
     <input class="big" type="number" name="amount" inputmode="numeric" placeholder="¥0" min="1" required>
     <div class="pills" id="acctPick"></div>
+    <div class="pills" id="whoPick"></div>
     <input type="date" name="date" required>
     <input type="text" name="memo" placeholder="メモ(任意)">
     <div class="row">
@@ -179,7 +242,7 @@
 <dialog id="acctDlg">
   <form id="acctForm" method="dialog">
     <div class="ttl" id="acctTitle">口座を追加</div>
-    <label class="f">名前<input type="text" name="name" placeholder="例:ゆうちょ 貯金用" required></label>
+    <label class="f">名前<input type="text" name="name" placeholder="例:共同口座(ゆうちょ)" required></label>
     <label class="f">毎月入れる目標額(円)<input type="number" name="monthly" inputmode="numeric" min="0" placeholder="30000"></label>
     <label class="f">毎月の入金期限(日)※空欄なら期限なし<input type="number" name="due" inputmode="numeric" min="1" max="31" placeholder="25"></label>
     <label class="f">記録を始める時点の残高(円)<input type="number" name="start" inputmode="numeric" min="0" placeholder="0"></label>
@@ -191,8 +254,22 @@
   </form>
 </dialog>
 
+<dialog id="nameDlg">
+  <form id="nameForm" method="dialog">
+    <div class="ttl">ふたりの名前</div>
+    <label class="f">ひとりめ<input type="text" name="n0" placeholder="例:こう"></label>
+    <label class="f">ふたりめ<input type="text" name="n1" placeholder="例:パートナー"></label>
+    <div class="pills" id="mePick"></div>
+    <div class="row">
+      <button type="button" class="btn ghost" data-close>やめる</button>
+      <button type="submit" class="btn">保存</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="spDlg">
   <form id="spForm" method="dialog">
+    <div class="ttl">支出・収入を記録</div>
     <div class="seg">
       <label><input type="radio" name="type" value="out" checked><span>支出</span></label>
       <label><input type="radio" name="type" value="in"><span>収入</span></label>
@@ -209,146 +286,322 @@
   </form>
 </dialog>
 
-<script>
+<script src="config.js"></script>
+<script type="module">
 const KEY = 'kakeibo.v1';
+const ME_KEY = 'kakeibo.me';
 const DEFAULT_CATS = {
   out: ['食費','日用品','交通','住居','水道光熱','通信','医療','趣味','交際','衣服','その他'],
   in: ['給与','副収入','その他']
 };
+const DEFAULT_NAMES = ['わたし', 'パートナー'];
 const $ = id => document.getElementById(id);
 const yen = n => (n < 0 ? '-' : '') + '¥' + Math.abs(n).toLocaleString('ja-JP');
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr = () => ymd(new Date());
 const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
-const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WD = ['日','月','火','水','木','金','土'];
 const dayLabel = s => { const d = new Date(s + 'T00:00'); return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`; };
 
-let db = load();
-let cur = new Date(); cur.setDate(1);
-let tab = 'save';
-
-function load() {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  return normalize(d || {});
+/* ================= ひまわりの絵 ================= */
+// progress 0〜1 に応じて花びらが色づく
+function sunflower(progress, size = 40, opts = {}) {
+  const N = 16, lit = Math.round(Math.max(0, Math.min(1, progress)) * N);
+  const bud = opts.bud;
+  let petals = '';
+  for (let i = 0; i < N; i++) {
+    const on = i < lit;
+    const fill = on ? (i % 2 ? '#f7c531' : '#f5b82a') : '#f6ead0';
+    petals += `<ellipse class="petal" cx="0" cy="-27" rx="7.5" ry="15" fill="${fill}" stroke="${on ? '#eea21a' : '#eadbb8'}" stroke-width="1" transform="rotate(${i * 360 / N})"/>`;
+  }
+  let seeds = '';
+  for (let i = 0; i < 22; i++) {
+    const r = 3 + Math.sqrt(i) * 3.1, a = i * 2.39996;
+    seeds += `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="1.5" fill="#4a2e17" opacity=".55"/>`;
+  }
+  const face = opts.face ? `<circle cx="-6" cy="-2" r="2" fill="#2b1a0c"/><circle cx="6" cy="-2" r="2" fill="#2b1a0c"/>
+    <path d="M-5 5 Q0 9 5 5" stroke="#2b1a0c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <circle cx="-11" cy="4" r="3" fill="#f39a8d" opacity=".7"/><circle cx="11" cy="4" r="3" fill="#f39a8d" opacity=".7"/>` : '';
+  if (bud) {
+    return `<svg width="${size}" height="${size}" viewBox="-50 -50 100 100"><path d="M0 50 V5" stroke="#7aa65a" stroke-width="5"/>
+      <ellipse cx="0" cy="-5" rx="14" ry="20" fill="#9cc47b"/><path d="M-8 -18 Q0 -34 8 -18" fill="#f7c531"/></svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="-50 -50 100 100">${petals}
+    <circle r="17" fill="#7a4d27"/>${seeds}${face}</svg>`;
 }
+function heroFlower(progress) {
+  const N = 16, lit = Math.round(Math.max(0, Math.min(1, progress)) * N);
+  let petals = '';
+  for (let i = 0; i < N; i++) {
+    const on = i < lit;
+    petals += `<ellipse class="petal" cx="0" cy="-34" rx="9.5" ry="19" fill="${on ? (i % 2 ? '#f7c531' : '#f5b82a') : '#f6ead0'}"
+      stroke="${on ? '#eea21a' : '#e8d8b2'}" stroke-width="1.2" transform="rotate(${i * 360 / N})"/>`;
+  }
+  let seeds = '';
+  for (let i = 0; i < 30; i++) {
+    const r = 3 + Math.sqrt(i) * 3.4, a = i * 2.39996;
+    seeds += `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="1.7" fill="#4a2e17" opacity=".5"/>`;
+  }
+  const happy = progress >= 1;
+  const mouth = happy ? '<path d="M-7 6 Q0 14 7 6 Z" fill="#2b1a0c"/>' : '<path d="M-6 6 Q0 11 6 6" stroke="#2b1a0c" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  const eyes = happy
+    ? '<path d="M-11 -2 Q-7 -7 -3 -2" stroke="#2b1a0c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M3 -2 Q7 -7 11 -2" stroke="#2b1a0c" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="-7" cy="-2" r="2.6" fill="#2b1a0c"/><circle cx="7" cy="-2" r="2.6" fill="#2b1a0c"/>';
+  return `<svg class="flower" viewBox="-60 -60 120 140">
+    <path d="M0 20 C 2 45, -2 60, 0 80" stroke="#7aa65a" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M0 52 C 12 38, 30 40, 36 46 C 26 56, 10 58, 0 52 Z" fill="#8cbc68"/>
+    <path d="M0 64 C -12 50, -30 52, -36 58 C -26 68, -10 70, 0 64 Z" fill="#7aa65a"/>
+    <g>${petals}</g>
+    <circle r="22" fill="#7a4d27"/>${seeds}
+    ${eyes}${mouth}
+    <circle cx="-14" cy="5" r="3.6" fill="#f39a8d" opacity=".75"/><circle cx="14" cy="5" r="3.6" fill="#f39a8d" opacity=".75"/>
+  </svg>`;
+}
+
+/* ================= データ保存(端末 or Firebase) ================= */
+const FB = window.KAKEIBO_FIREBASE;
+const CLOUD = !!(FB && FB.apiKey);
+let db = { entries: [], accounts: [], deposits: [], cats: structuredClone(DEFAULT_CATS), names: [...DEFAULT_NAMES] };
+let fs = null, F = null, auth = null;
+
 function normalize(d) {
   return {
     entries: Array.isArray(d.entries) ? d.entries : [],
-    cats: d.cats && d.cats.out ? d.cats : structuredClone(DEFAULT_CATS),
     accounts: Array.isArray(d.accounts) ? d.accounts : [],
     deposits: Array.isArray(d.deposits) ? d.deposits : [],
+    cats: d.cats && d.cats.out ? d.cats : structuredClone(DEFAULT_CATS),
+    names: Array.isArray(d.names) && d.names.length === 2 ? d.names : [...DEFAULT_NAMES],
   };
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
-function closeOnBtn(dlg) { dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close()); }
+function loadLocal() { try { return normalize(JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return normalize({}); } }
+function saveLocal() { if (!CLOUD) localStorage.setItem(KEY, JSON.stringify(db)); }
+
+// 1件の追加・更新
+function putItem(col, obj) {
+  const arr = db[col], i = arr.findIndex(x => x.id === obj.id);
+  if (i >= 0) arr[i] = obj; else arr.push(obj);
+  if (CLOUD) F.setDoc(F.doc(fs, 'households', 'main', col, obj.id), obj).catch(syncErr);
+  else saveLocal();
+}
+function delItem(col, id) {
+  db[col] = db[col].filter(x => x.id !== id);
+  if (CLOUD) F.deleteDoc(F.doc(fs, 'households', 'main', col, id)).catch(syncErr);
+  else saveLocal();
+}
+function putMeta() {
+  if (CLOUD) F.setDoc(F.doc(fs, 'households', 'main'), { cats: db.cats, names: db.names }, { merge: true }).catch(syncErr);
+  else saveLocal();
+}
+async function replaceAll(n) {
+  if (!CLOUD) { db = n; saveLocal(); return; }
+  const ops = [];
+  for (const col of ['accounts', 'deposits', 'entries']) {
+    db[col].forEach(x => ops.push(['del', col, x.id]));
+    n[col].forEach(x => ops.push(['set', col, x]));
+  }
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = F.writeBatch(fs);
+    ops.slice(i, i + 400).forEach(([t, col, x]) => t === 'del'
+      ? b.delete(F.doc(fs, 'households', 'main', col, x))
+      : b.set(F.doc(fs, 'households', 'main', col, x.id), x));
+    await b.commit();
+  }
+  db.cats = n.cats; db.names = n.names; putMeta();
+}
+function syncErr(e) { console.error(e); toast('⚠️ 保存できませんでした(' + (e.code || e.message) + ')'); }
+
+async function startCloud() {
+  F = await import('./firebase.js');
+  const app = F.initializeApp(FB);
+  auth = F.getAuth(app);
+  fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  $('loginFlower').innerHTML = heroFlower(1);
+  $('loginForm').onsubmit = async ev => {
+    ev.preventDefault();
+    $('loginErr').textContent = '';
+    try { await F.signInWithEmailAndPassword(auth, ev.target.email.value.trim(), ev.target.password.value); }
+    catch (e) { $('loginErr').textContent = 'ログインできませんでした。メールとパスワードを確かめてください。'; }
+  };
+  $('logout').hidden = false;
+  $('logout').onclick = () => { if (confirm('ログアウトしますか?')) F.signOut(auth); };
+  let unsubs = [];
+  F.onAuthStateChanged(auth, user => {
+    unsubs.forEach(u => u()); unsubs = [];
+    $('login').hidden = !!user;
+    if (!user) return;
+    const base = ['households', 'main'];
+    for (const col of ['accounts', 'deposits', 'entries']) {
+      unsubs.push(F.onSnapshot(F.collection(fs, ...base, col), snap => {
+        db[col] = snap.docs.map(d => d.data());
+        render();
+      }, e => { console.error(e); toast('⚠️ 読み込めませんでした。権限の設定を確認してください'); }));
+    }
+    unsubs.push(F.onSnapshot(F.doc(fs, ...base), snap => {
+      const d = snap.data() || {};
+      if (d.cats && d.cats.out) db.cats = d.cats;
+      if (Array.isArray(d.names) && d.names.length === 2) db.names = d.names;
+      render();
+    }, () => {}));
+    offerMigration();
+  });
+}
+// 端末だけで使っていたデータがあれば、最初のログイン時に共有データへ移す
+let migrationAsked = false;
+function offerMigration() {
+  if (migrationAsked) return;
+  migrationAsked = true;
+  const local = loadLocal();
+  const cnt = local.accounts.length + local.deposits.length + local.entries.length;
+  if (!cnt) return;
+  setTimeout(async () => {
+    if (db.accounts.length || db.deposits.length) return;
+    if (!confirm(`この端末に保存されている記録(${cnt}件)を、ふたりの共有データに移しますか?`)) return;
+    await replaceAll(local);
+    localStorage.setItem(KEY + '.migrated', localStorage.getItem(KEY));
+    localStorage.removeItem(KEY);
+    toast('🌻 共有データに移しました');
+  }, 2500);
+}
+
+/* ================= 画面の状態 ================= */
+let cur = new Date(); cur.setDate(1);
+let tab = 'save';
+const myIndex = () => Number(localStorage.getItem(ME_KEY) || 0);
 const signed = d => d.kind === 'out' ? -d.amount : d.amount;
-// 表示中の月で、新しい記録に入れる日付(今月なら今日、過去の月なら月末、未来の月なら1日)
 function defaultDate() {
   const k = monthKey(cur), nowK = monthKey(new Date());
   if (k === nowK) return todayStr();
   return k < nowK ? ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0)) : k + '-01';
 }
-
-/* ---------- 貯金 ---------- */
-function acctMonthSum(a, mk) {
-  return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk)).reduce((s, d) => s + signed(d), 0);
+function closeOnBtn(dlg) { dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close()); }
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
 }
-function acctBalance(a, untilDate) {
-  return (a.start || 0) + db.deposits.filter(d => d.acct === a.id && d.date <= untilDate).reduce((s, d) => s + signed(d), 0);
+function celebrate() {
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal-fall';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = 2.2 + Math.random() * 2 + 's';
+    p.style.animationDelay = Math.random() * .8 + 's';
+    p.innerHTML = Math.random() < .25 ? sunflower(1, 26) : `<svg width="14" height="22" viewBox="0 0 14 22"><ellipse cx="7" cy="11" rx="6" ry="10" fill="${Math.random() < .5 ? '#f7c531' : '#f0a31a'}"/></svg>`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 5000);
+  }
+  toast('🌻 今月の目標達成!おつかれさま!');
+}
+
+/* ================= 貯金 ================= */
+function acctMonthSum(a, mk) { return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk)).reduce((s, d) => s + signed(d), 0); }
+function acctBalance(a, until) { return (a.start || 0) + db.deposits.filter(d => d.acct === a.id && d.date <= until).reduce((s, d) => s + signed(d), 0); }
+function monthProgress(mk) {
+  let target = 0, done = 0, totalIn = 0;
+  db.accounts.forEach(a => {
+    const s = acctMonthSum(a, mk); totalIn += s;
+    if (a.monthly) { target += a.monthly; done += Math.max(0, Math.min(s, a.monthly)); }
+  });
+  return { target, done, totalIn, ratio: target ? done / target : 0 };
 }
 function statusOf(a, sum, mk) {
   if (!a.monthly) return { cls: 'st-idle', text: sum > 0 ? '入金あり' : '目標なし' };
-  if (sum >= a.monthly) return { cls: 'st-done', text: '✓ 入金済み' };
+  if (sum >= a.monthly) return { cls: 'st-done', text: '🌻 入金できた!' };
   const now = new Date(), nowMk = monthKey(now);
   let dueTxt = '', late = false;
   if (a.due && mk === nowMk) {
     const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const left = Math.min(a.due, last) - now.getDate();
-    dueTxt = left > 0 ? `・期限まであと${left}日` : left === 0 ? '・今日が期限' : '・期限すぎ';
+    dueTxt = left > 0 ? `・あと${left}日` : left === 0 ? '・今日まで!' : '・期限すぎ';
     late = left < 0;
   } else if (mk < nowMk) { dueTxt = '・月が終了'; late = true; }
-  if (sum > 0) return { cls: late ? 'st-none' : 'st-part', text: `一部入金${dueTxt}` };
-  return { cls: late ? 'st-none' : 'st-part', text: `未入金${dueTxt}` };
+  return { cls: late ? 'st-none' : 'st-part', text: `${sum > 0 ? '一部入金' : 'まだ'}${dueTxt}` };
+}
+function cheer(p) {
+  if (!db.accounts.length) return '';
+  if (!p.target) return '口座の「設定」で毎月の目標額を決めよう';
+  if (p.ratio >= 1) return 'ふたりとも、今月もよくがんばりました!';
+  if (p.ratio >= .5) return 'あと少し!ふたりでラストスパート';
+  if (p.ratio > 0) return 'いいスタート!ひまわりを咲かせよう';
+  return '今月の貯金、ふたりではじめよう';
 }
 function renderSave() {
   const mk = monthKey(cur);
-  const endOfMonth = ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
+  const end = ymd(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
+  const p = monthProgress(mk);
   const hero = $('hero');
   if (!db.accounts.length) {
-    hero.innerHTML = `<div class="small">まず貯金用の口座(通帳)を登録しましょう</div>
+    hero.innerHTML = `${heroFlower(0)}<div class="cheer">ふたりの貯金箱へようこそ</div>
+      <div class="small" style="margin-top:6px">まず貯金用の口座(通帳)を登録しよう</div>
       <button class="btn" style="margin-top:14px;width:100%" id="heroAdd">口座を追加する</button>`;
     $('heroAdd').onclick = () => openAcct(null);
   } else {
-    let target = 0, done = 0, totalIn = 0;
-    db.accounts.forEach(a => {
-      const s = acctMonthSum(a, mk);
-      totalIn += s;
-      if (a.monthly) { target += a.monthly; done += Math.max(0, Math.min(s, a.monthly)); }
-    });
-    const left = target - done;
-    let st;
-    if (!target) st = `<span class="status st-idle">目標額が未設定です</span>`;
-    else if (left === 0) st = `<span class="status st-done">✓ この月の貯金は完了</span>`;
-    else st = `<span class="status ${done ? 'st-part' : 'st-none'}">あと ${yen(left)} 入れる</span>`;
-    hero.innerHTML = `${st}
-      <div class="big num">${yen(totalIn)}</div>
-      <div class="small">この月の入金${target ? ` / 目標 ${yen(target)}` : ''}</div>
-      ${target ? `<div class="bar"><div style="width:${Math.min(100, done / target * 100)}%"></div></div>` : ''}`;
+    const left = p.target - p.done;
+    let pill;
+    if (!p.target) pill = `<span class="pill st-idle">目標額が未設定です</span>`;
+    else if (left === 0) pill = `<span class="pill st-done">🌻 今月の貯金、満開!</span>`;
+    else pill = `<span class="pill ${p.done ? 'st-part' : 'st-none'}">あと ${yen(left)} で満開</span>`;
+    const allBal = db.accounts.reduce((s, a) => s + acctBalance(a, end), 0);
+    hero.innerHTML = `${heroFlower(p.ratio)}
+      <div class="cheer">${cheer(p)}</div>
+      <div class="big num">${yen(p.totalIn)}</div>
+      <div class="small">この月に入れた金額${p.target ? ` / 目標 ${yen(p.target)}` : ''}</div>
+      ${pill}
+      <div class="total"><span>ふたりの貯金 合計</span><b class="num">${yen(allBal)}</b></div>`;
   }
 
   $('accts').innerHTML = db.accounts.map(a => {
     const sum = acctMonthSum(a, mk);
     const st = statusOf(a, sum, mk);
     const remain = a.monthly ? Math.max(0, a.monthly - sum) : 0;
+    const ratio = a.monthly ? Math.min(1, Math.max(0, sum) / a.monthly) : 0;
     return `<div class="card acct">
-      <div class="acct-top"><span class="acct-name">${esc(a.name)}</span><span class="chip ${st.cls}">${st.text}</span></div>
+      <div class="acct-top"><span class="acct-name">${sunflower(a.monthly ? ratio : 1, 28)}${esc(a.name)}</span><span class="chip ${st.cls}">${st.text}</span></div>
       <div class="acct-mid">
         <span>この月 <b class="num">${yen(sum)}</b>${a.monthly ? ` / ${yen(a.monthly)}` : ''}</span>
-        <span>残高 <b class="num">${yen(acctBalance(a, endOfMonth))}</b></span>
+        <span>残高 <b class="num">${yen(acctBalance(a, end))}</b></span>
       </div>
+      ${a.monthly ? `<div class="prog"><div style="width:${ratio * 100}%"></div></div>` : ''}
       <div class="acct-btns">
-        ${remain ? `<button class="b-main" data-quick="${a.id}">${yen(remain)} 入れた</button>` : ''}
+        ${remain ? `<button class="b-main" data-quick="${a.id}">${yen(remain)} 入れた!</button>` : ''}
         <button class="b-sub" data-dep="${a.id}">金額を入れて記録</button>
-        <button class="b-sub" data-edit="${a.id}" style="flex:0 0 52px">設定</button>
+        <button class="b-sub" data-edit="${a.id}" style="flex:0 0 54px">設定</button>
       </div></div>`;
   }).join('');
 
   const ds = db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const name = id => (db.accounts.find(a => a.id === id) || { name: '(削除した口座)' }).name;
   $('depList').innerHTML = ds.length ? ds.map(d => `<div class="row-line" data-depid="${d.id}">
-      <div><div class="t">${esc(name(d.acct))}</div><div class="s">${dayLabel(d.date)}${d.memo ? ' ・ ' + esc(d.memo) : ''}</div></div>
+      <div><div class="t">${esc(name(d.acct))}${d.by != null && db.names[d.by] ? `<span class="who ${d.by ? 'w1' : ''}">${esc(db.names[d.by])}</span>` : ''}</div>
+      <div class="s">${dayLabel(d.date)}${d.memo ? ' ・ ' + esc(d.memo) : ''}</div></div>
       <div class="num ${d.kind === 'out' ? 'minus' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div></div>`).join('')
     : '<div class="empty">この月の入金はまだありません</div>';
 
-  const y = cur.getFullYear();
-  $('yearTitle').textContent = `${y}年の入金チェック`;
+  const y = cur.getFullYear(), nowMk = monthKey(new Date());
+  $('yearTitle').textContent = `${y}年のひまわり畑`;
   if (!db.accounts.length) { $('yearBox').innerHTML = '<div class="empty">口座を登録すると表示されます</div>'; return; }
-  const yearSum = db.deposits.filter(d => d.date.startsWith(y + '-')).reduce((s, d) => s + signed(d), 0);
-  const nowMk = monthKey(new Date());
-  const targets = db.accounts.filter(a => a.monthly);
-  // 記録を始めた月より前は判定しない(口座の登録日か、最初の入金日のうち早いほう)
   const starts = [...db.accounts.map(a => a.created).filter(Boolean), ...db.deposits.map(d => d.date)].sort();
   const startMk = starts.length ? starts[0].slice(0, 7) : nowMk;
-  let cells = '';
+  const hasTarget = db.accounts.some(a => a.monthly);
+  let cells = '', bloomed = 0;
   for (let m = 1; m <= 12; m++) {
     const k = `${y}-${pad(m)}`;
-    let cls = 'st-idle', mark = '–';
-    if (k <= nowMk && k >= startMk && targets.length) {
-      const ok = targets.every(a => acctMonthSum(a, k) >= a.monthly);
-      const any = targets.some(a => acctMonthSum(a, k) > 0);
-      if (ok) { cls = 'st-done'; mark = '✓'; }
-      else if (k === nowMk) { cls = any ? 'st-part' : 'st-idle'; mark = any ? '△' : '…'; }
-      else { cls = any ? 'st-part' : 'st-none'; mark = any ? '△' : '✕'; }
+    let icon;
+    if (k > nowMk || k < startMk || !hasTarget) icon = `<svg width="34" height="34" viewBox="-50 -50 100 100"><circle r="10" fill="#eadbb8"/></svg>`;
+    else {
+      const r = monthProgress(k).ratio;
+      if (r >= 1) bloomed++;
+      icon = r > 0 ? sunflower(r, 34) : (k === nowMk ? sunflower(0, 34, { bud: true }) : `<svg width="34" height="34" viewBox="-50 -50 100 100"><path d="M-12 30 Q0 0 12 30" fill="none" stroke="#c9b48c" stroke-width="5" stroke-linecap="round"/></svg>`);
     }
-    cells += `<div class="${cls}">${m}月<br>${mark}</div>`;
+    cells += `<div>${icon}${m}月</div>`;
   }
+  const yearSum = db.deposits.filter(d => d.date.startsWith(y + '-')).reduce((s, d) => s + signed(d), 0);
   $('yearBox').innerHTML = `<div class="months">${cells}</div>
-    <div class="row-line" style="margin-top:8px"><span class="t">${y}年の貯金合計</span><span class="num t"><b>${yen(yearSum)}</b></span></div>
-    <div class="s" style="font-size:12px;color:var(--sub)">✓ 目標達成 △ 一部 ✕ 入金なし … 今月まだ</div>`;
+    <div class="legend">目標を達成した月は、ひまわりが満開になります</div>
+    <div class="total"><span>${y}年に貯めた金額(満開 ${bloomed}回)</span><b class="num">${yen(yearSum)}</b></div>`;
 }
 $('accts').onclick = ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -356,50 +609,56 @@ $('accts').onclick = ev => {
     const a = db.accounts.find(x => x.id === b.dataset.quick);
     const remain = a.monthly - acctMonthSum(a, monthKey(cur));
     if (remain <= 0) return;
-    db.deposits.push({ id: uid(), created: Date.now(), acct: a.id, kind: 'in', amount: remain, date: defaultDate(), memo: '' });
-    save(); render();
+    addDeposit({ id: uid(), created: Date.now(), acct: a.id, kind: 'in', amount: remain, date: defaultDate(), memo: '', by: myIndex() });
   } else if (b.dataset.dep) openDep(null, b.dataset.dep);
   else if (b.dataset.edit) openAcct(db.accounts.find(x => x.id === b.dataset.edit));
 };
-$('depList').onclick = ev => {
-  const r = ev.target.closest('[data-depid]'); if (!r) return;
-  openDep(db.deposits.find(d => d.id === r.dataset.depid));
-};
+function addDeposit(d, isEdit) {
+  const mk = d.date.slice(0, 7);
+  const before = monthProgress(mk).ratio;
+  putItem('deposits', d);
+  jumpTo(d.date); render();
+  const after = monthProgress(mk).ratio;
+  if (before < 1 && after >= 1) celebrate();
+  else if (!isEdit) toast(d.kind === 'out' ? '引き出しを記録しました' : '🌻 入金を記録しました');
+  const f = document.querySelector('.hero .flower'); if (f) { f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); }
+}
+$('depList').onclick = ev => { const r = ev.target.closest('[data-depid]'); if (r) openDep(db.deposits.find(d => d.id === r.dataset.depid)); };
 
 const depDlg = $('depDlg'), depForm = $('depForm');
-let depEditing = null, depAcct = null;
+let depEditing = null, depAcct = null, depBy = 0;
 closeOnBtn(depDlg);
-function renderAcctPick() {
-  const box = $('acctPick');
-  box.innerHTML = db.accounts.map(a => `<button type="button" class="${a.id === depAcct ? 'on' : ''}">${esc(a.name)}</button>`).join('');
-  box.querySelectorAll('button').forEach((b, i) => b.onclick = () => { depAcct = db.accounts[i].id; renderAcctPick(); });
+function renderPicks() {
+  $('acctPick').innerHTML = db.accounts.map(a => `<button type="button" class="${a.id === depAcct ? 'on' : ''}">${esc(a.name)}</button>`).join('');
+  $('acctPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { depAcct = db.accounts[i].id; renderPicks(); });
+  $('whoPick').innerHTML = '<span class="lbl">入れた人</span>' + db.names.map((n, i) => `<button type="button" class="${i === depBy ? 'on' : ''}">${esc(n)}</button>`).join('');
+  $('whoPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { depBy = i; renderPicks(); });
 }
 function openDep(d, acctId) {
   if (!db.accounts.length) { openAcct(null); return; }
   depEditing = d ? d.id : null;
   depForm.reset();
   depAcct = d ? d.acct : (acctId || db.accounts[0].id);
+  depBy = d && d.by != null ? d.by : myIndex();
   depForm.kind.value = d ? d.kind : 'in';
   depForm.amount.value = d ? d.amount : '';
   depForm.date.value = d ? d.date : defaultDate();
   depForm.memo.value = d ? d.memo : '';
   $('depTitle').textContent = d ? '入金記録を修正' : '入金を記録';
   $('depDel').hidden = !d;
-  renderAcctPick();
+  renderPicks();
   depDlg.showModal();
 }
 depForm.onsubmit = ev => {
   const amount = Math.round(Number(depForm.amount.value));
   if (!amount || amount <= 0) { ev.preventDefault(); return; }
-  const data = { acct: depAcct, kind: depForm.kind.value, amount, date: depForm.date.value, memo: depForm.memo.value.trim() };
-  if (depEditing) Object.assign(db.deposits.find(d => d.id === depEditing), data);
-  else db.deposits.push({ id: uid(), created: Date.now(), ...data });
-  save(); jumpTo(data.date); render();
+  const old = depEditing && db.deposits.find(d => d.id === depEditing);
+  addDeposit({ ...(old || { id: uid(), created: Date.now() }), acct: depAcct, kind: depForm.kind.value, amount,
+               date: depForm.date.value, memo: depForm.memo.value.trim(), by: depBy }, !!old);
 };
 $('depDel').onclick = () => {
   if (!confirm('この記録を削除しますか?')) return;
-  db.deposits = db.deposits.filter(d => d.id !== depEditing);
-  save(); depDlg.close(); render();
+  delItem('deposits', depEditing); depDlg.close(); render();
 };
 
 const acctDlg = $('acctDlg'), acctForm = $('acctForm');
@@ -415,22 +674,39 @@ function openAcct(a) {
 }
 acctForm.onsubmit = () => {
   const n = v => Math.max(0, Math.round(Number(v)) || 0);
-  const data = { name: acctForm.name.value.trim() || '貯金', monthly: n(acctForm.monthly.value),
-                 due: Math.min(31, n(acctForm.due.value)), start: n(acctForm.start.value) };
-  if (acctEditing) Object.assign(db.accounts.find(a => a.id === acctEditing), data);
-  else db.accounts.push({ id: uid(), created: todayStr(), ...data });
-  save(); render();
+  const old = acctEditing && db.accounts.find(a => a.id === acctEditing);
+  putItem('accounts', { ...(old || { id: uid(), created: todayStr() }), name: acctForm.name.value.trim() || '貯金',
+    monthly: n(acctForm.monthly.value), due: Math.min(31, n(acctForm.due.value)), start: n(acctForm.start.value) });
+  render();
 };
 $('acctDel').onclick = () => {
-  const cnt = db.deposits.filter(d => d.acct === acctEditing).length;
-  if (!confirm(`この口座と入金記録${cnt}件を削除しますか?`)) return;
-  db.accounts = db.accounts.filter(a => a.id !== acctEditing);
-  db.deposits = db.deposits.filter(d => d.acct !== acctEditing);
-  save(); acctDlg.close(); render();
+  const ds = db.deposits.filter(d => d.acct === acctEditing);
+  if (!confirm(`この口座と入金記録${ds.length}件を削除しますか?`)) return;
+  ds.forEach(d => delItem('deposits', d.id));
+  delItem('accounts', acctEditing); acctDlg.close(); render();
 };
 $('addAcct').onclick = () => openAcct(null);
 
-/* ---------- 支出 ---------- */
+const nameDlg = $('nameDlg'), nameForm = $('nameForm');
+let meSel = 0;
+closeOnBtn(nameDlg);
+function renderMe() {
+  const ns = [nameForm.n0.value || db.names[0], nameForm.n1.value || db.names[1]];
+  $('mePick').innerHTML = '<span class="lbl">このiPhoneを使うのは</span>' + ns.map((n, i) => `<button type="button" class="${i === meSel ? 'on' : ''}">${esc(n)}</button>`).join('');
+  $('mePick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { meSel = i; renderMe(); });
+}
+$('editNames').onclick = () => {
+  nameForm.n0.value = db.names[0]; nameForm.n1.value = db.names[1]; meSel = myIndex();
+  renderMe(); nameDlg.showModal();
+};
+nameForm.n0.oninput = nameForm.n1.oninput = renderMe;
+nameForm.onsubmit = () => {
+  db.names = [nameForm.n0.value.trim() || DEFAULT_NAMES[0], nameForm.n1.value.trim() || DEFAULT_NAMES[1]];
+  localStorage.setItem(ME_KEY, String(meSel));
+  putMeta(); render();
+};
+
+/* ================= 支出 ================= */
 function monthEntries() {
   const k = monthKey(cur);
   return db.entries.filter(e => e.date.startsWith(k)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
@@ -447,7 +723,7 @@ function renderSpend() {
   $('cats').innerHTML = rows.length
     ? rows.map(([c, v]) => `<div class="cat-row"><span>${esc(c)}</span><div class="mini"><div style="width:${v / max * 100}%"></div></div><span class="num">${yen(v)}</span></div>`).join('')
     : '<div class="empty">まだ支出がありません</div>';
-  if (!es.length) { $('list').innerHTML = '<div class="empty">右下の＋から記録しましょう</div>'; return; }
+  if (!es.length) { $('list').innerHTML = '<div class="empty">右下の＋から記録しよう</div>'; return; }
   let html = '', last = '';
   for (const e of es) {
     if (e.date !== last) { html += `<div class="day">${dayLabel(e.date)}</div>`; last = e.date; }
@@ -482,15 +758,13 @@ spForm.querySelectorAll('input[name=type]').forEach(r => r.onchange = () => { pi
 spForm.onsubmit = ev => {
   const amount = Math.round(Number(spForm.amount.value));
   if (!amount || amount <= 0) { ev.preventDefault(); return; }
-  const data = { type: spForm.type.value, amount, cat: pickedCat, date: spForm.date.value, memo: spForm.memo.value.trim() };
-  if (spEditing) Object.assign(db.entries.find(e => e.id === spEditing), data);
-  else db.entries.push({ id: uid(), created: Date.now(), ...data });
-  save(); jumpTo(data.date); render();
+  const old = spEditing && db.entries.find(e => e.id === spEditing);
+  const e = { ...(old || { id: uid(), created: Date.now() }), type: spForm.type.value, amount, cat: pickedCat, date: spForm.date.value, memo: spForm.memo.value.trim() };
+  putItem('entries', e); jumpTo(e.date); render();
 };
 $('spDel').onclick = () => {
   if (!confirm('この記録を削除しますか?')) return;
-  db.entries = db.entries.filter(e => e.id !== spEditing);
-  save(); spDlg.close(); render();
+  delItem('entries', spEditing); spDlg.close(); render();
 };
 $('list').onclick = ev => { const r = ev.target.closest('[data-id]'); if (r) openSpend(db.entries.find(e => e.id === r.dataset.id)); };
 $('editCats').onclick = () => {
@@ -498,13 +772,14 @@ $('editCats').onclick = () => {
   const o = prompt('支出カテゴリ(カンマ区切り)', db.cats.out.join(',')); if (o === null) return;
   const i = prompt('収入カテゴリ(カンマ区切り)', db.cats.in.join(',')); if (i === null) return;
   db.cats = { out: split(o).length ? split(o) : DEFAULT_CATS.out, in: split(i).length ? split(i) : DEFAULT_CATS.in };
-  save();
+  putMeta();
 };
 
-/* ---------- 共通 ---------- */
+/* ================= 共通 ================= */
 function jumpTo(date) { const [y, m] = date.split('-').map(Number); cur = new Date(y, m - 1, 1); }
 function render() {
-  $('month').textContent = `${cur.getFullYear()}年${cur.getMonth() + 1}月`;
+  $('year').textContent = `${cur.getFullYear()}`;
+  $('month').textContent = `${cur.getMonth() + 1}月`;
   $('tab-save').hidden = tab !== 'save';
   $('tab-spend').hidden = tab !== 'spend';
   $('nav-save').classList.toggle('on', tab === 'save');
@@ -523,13 +798,13 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('exportCsv').onclick = () => {
-  const q = s => `"${String(s).replace(/"/g, '""')}"`;
+  const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
   const mk = monthKey(cur);
   const name = id => (db.accounts.find(a => a.id === id) || { name: '' }).name;
-  const lines = ['日付,区分,口座またはカテゴリ,金額,メモ'];
+  const lines = ['日付,区分,口座またはカテゴリ,金額,入れた人,メモ'];
   db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => a.date.localeCompare(b.date))
-    .forEach(d => lines.push([d.date, d.kind === 'out' ? '貯金引き出し' : '貯金入金', q(name(d.acct)), d.amount, q(d.memo)].join(',')));
-  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入' : '支出', q(e.cat), e.amount, q(e.memo)].join(',')));
+    .forEach(d => lines.push([d.date, d.kind === 'out' ? '貯金引き出し' : '貯金入金', q(name(d.acct)), d.amount, q(db.names[d.by] || ''), q(d.memo)].join(',')));
+  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入' : '支出', q(e.cat), e.amount, '', q(e.memo)].join(',')));
   download(`kakeibo-${mk}.csv`, '﻿' + lines.join('\n'), 'text/csv');
 };
 $('backup').onclick = () => download(`kakeibo-backup-${todayStr()}.json`, JSON.stringify(db, null, 1), 'application/json');
@@ -541,12 +816,17 @@ $('restoreFile').onchange = async ev => {
     if (typeof d !== 'object' || !d) throw 0;
     const n = normalize(d);
     if (!confirm(`口座${n.accounts.length}件・入金${n.deposits.length}件・支出${n.entries.length}件で、今のデータを置き換えます。よろしいですか?`)) return;
-    db = n; save(); render();
+    await replaceAll(n); render(); toast('🌻 バックアップから戻しました');
   } catch (e) { alert('バックアップファイルを読み込めませんでした'); }
   ev.target.value = '';
 };
 
-render();
+$('storageNote').textContent = CLOUD
+  ? 'データはログインしたふたりだけが見られる場所に保存され、ふたりのiPhoneで同じ内容が見られます。電波がないときに入れた記録は、つながったときに自動で送られます。'
+  : 'データはこのiPhoneの中だけに保存され、外部には送られません。機種変更やSafariのデータ削除に備えて、ときどきバックアップしてください。';
+
+if (CLOUD) { render(); startCloud().catch(e => { console.error(e); toast('⚠️ 同期の準備に失敗しました'); }); }
+else { db = loadLocal(); render(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

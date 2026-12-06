@@ -1,11 +1,11 @@
 {
-  "name": "家計簿",
-  "short_name": "家計簿",
+  "name": "ふたりの貯金",
+  "short_name": "ふたりの貯金",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f6f3",
-  "theme_color": "#f6f6f3",
+  "background_color": "#fff6dc",
+  "theme_color": "#fff6dc",
   "lang": "ja",
   "icons": [
     {
