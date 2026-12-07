@@ -102,6 +102,7 @@
   .t-plan { background:var(--leaf-soft); color:#4f7a35; }
   .t-extra { background:#e3ebfb; color:#4a6bb3; }
   .t-out { background:var(--pink-soft); color:#c45a4a; }
+  .t-hand { background:#efe6da; color:#8a6a4a; }
 
   .months { display:grid; grid-template-columns:repeat(6,1fr); gap:4px 2px; }
   .months div { text-align:center; font-size:11px; color:var(--sub); }
@@ -251,12 +252,10 @@
       <div><div class="label">収支</div><div class="val num" id="sumBal"></div></div>
     </div>
   </div>
-  <h2>カテゴリ別の支出</h2>
-  <div class="card" id="cats"></div>
+  <p class="note" style="margin-top:-4px">貯金の入金は「収入」、引き出しは「支出」として自動で入ります。</p>
   <h2>明細</h2>
   <div class="card" id="list"></div>
-  <h2>カテゴリ</h2>
-  <div class="card settings"><button id="editCats">カテゴリを編集する</button></div>
+  <div class="card settings"><button id="addManual">特別なときだけ：手で収入・支出を追加する</button></div>
 </main>
 
 <h2>バックアップ</h2>
@@ -290,7 +289,7 @@
     <div class="pills" id="acctPick"></div>
     <div class="pills" id="whoPick"></div>
     <input type="date" name="date" required>
-    <input type="text" name="memo" placeholder="メモ(任意)">
+    <input type="text" name="memo" placeholder="メモ(任意・例：旅行のため)">
     <div class="row">
       <button type="button" class="btn ghost" data-close>やめる</button>
       <button type="submit" class="btn">保存</button>
@@ -341,15 +340,14 @@
 
 <dialog id="spDlg">
   <form id="spForm" method="dialog">
-    <div class="ttl">支出・収入を記録</div>
+    <div class="ttl">手で収入・支出を追加</div>
     <div class="seg">
       <label><input type="radio" name="type" value="out" checked><span>支出</span></label>
       <label><input type="radio" name="type" value="in"><span>収入</span></label>
     </div>
     <input class="big" type="number" name="amount" inputmode="numeric" placeholder="¥0" min="1" required>
-    <div class="pills" id="catPick"></div>
     <input type="date" name="date" required>
-    <input type="text" name="memo" placeholder="メモ(任意)">
+    <input type="text" name="memo" placeholder="メモ(例：旅行のため)">
     <div class="row">
       <button type="button" class="btn ghost" data-close>やめる</button>
       <button type="submit" class="btn">保存</button>
@@ -1055,37 +1053,36 @@ function monthEntries() {
   const k = monthKey(cur);
   return db.entries.filter(e => e.date.startsWith(k)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
 }
+function monthDeposits() {
+  const k = monthKey(cur);
+  return db.deposits.filter(d => d.date.startsWith(k));
+}
+// 支出メモ = 貯金の入出金(自動) + 手で追加した分
 function renderSpend() {
-  const es = monthEntries();
-  const out = es.filter(e => e.type === 'out').reduce((s, e) => s + e.amount, 0);
-  const inc = es.filter(e => e.type === 'in').reduce((s, e) => s + e.amount, 0);
+  const acctName = id => (db.accounts.find(a => a.id === id) || { name: '口座' }).name;
+  const items = [
+    ...monthDeposits().map(d => ({ auto: true, id: d.id, date: d.date, created: d.created || 0, type: d.kind === 'out' ? 'out' : 'in', amount: d.amount, memo: d.memo, src: d,
+      title: d.kind === 'out' ? `${acctName(d.acct)}から引き出し` : `${acctName(d.acct)}に入金`,
+      tag: d.kind === 'out' ? '<span class="tag t-out">引き出し</span>' : isExtra(d) ? '<span class="tag t-extra">目標以外</span>' : '<span class="tag t-plan">予定の分</span>' })),
+    ...monthEntries().map(e => ({ auto: false, id: e.id, date: e.date, created: e.created || 0, type: e.type, amount: e.amount, memo: e.cat && e.memo ? e.cat : '', src: e,
+      title: e.memo || e.cat || (e.type === 'in' ? '収入' : '支出'), tag: '<span class="tag t-hand">手入力</span>' })),
+  ].sort((x, y) => y.date.localeCompare(x.date) || y.created - x.created);
+  const out = items.filter(e => e.type === 'out').reduce((s, e) => s + e.amount, 0);
+  const inc = items.filter(e => e.type === 'in').reduce((s, e) => s + e.amount, 0);
   $('sumOut').textContent = yen(out); $('sumIn').textContent = yen(inc); $('sumBal').textContent = yen(inc - out);
-  const byCat = {};
-  es.filter(e => e.type === 'out').forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amount);
-  const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-  const max = rows.length ? rows[0][1] : 1;
-  $('cats').innerHTML = rows.length
-    ? rows.map(([c, v]) => `<div class="cat-row"><span>${esc(c)}</span><div class="mini"><div style="width:${v / max * 100}%"></div></div><span class="num">${yen(v)}</span></div>`).join('')
-    : '<div class="empty">まだ支出がありません</div>';
-  if (!es.length) { $('list').innerHTML = '<div class="empty">右下の＋から記録しよう</div>'; return; }
+  if (!items.length) { $('list').innerHTML = '<div class="empty">この月の入出金はまだありません</div>'; return; }
   let html = '', last = '';
-  for (const e of es) {
+  for (const e of items) {
     if (e.date !== last) { html += `<div class="day">${dayLabel(e.date)}</div>`; last = e.date; }
-    html += `<div class="row-line" data-id="${e.id}">
-      <div><div class="t">${esc(e.cat)}${whoBadge(e)}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
-      <div class="num ${e.type === 'in' ? 'plus' : ''}">${e.type === 'in' ? '+' : ''}${yen(e.amount)}</div></div>`;
+    html += `<div class="row-line" ${e.auto ? `data-dep="${e.id}"` : `data-id="${e.id}"`}>
+      <div><div class="t">${esc(e.title)}${whoBadge(e.src)}${e.tag}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
+      <div class="num ${e.type === 'in' ? 'plus' : 'minus'}">${e.type === 'in' ? '+' : '-'}${yen(e.amount)}</div></div>`;
   }
   $('list').innerHTML = html;
 }
 const spDlg = $('spDlg'), spForm = $('spForm');
-let spEditing = null, pickedCat = null;
+let spEditing = null;
 closeOnBtn(spDlg);
-function renderCatPick() {
-  const cats = db.cats[spForm.type.value];
-  if (!cats.includes(pickedCat)) pickedCat = cats[0];
-  $('catPick').innerHTML = cats.map(c => `<button type="button" class="${c === pickedCat ? 'on' : ''}">${esc(c)}</button>`).join('');
-  $('catPick').querySelectorAll('button').forEach((b, i) => b.onclick = () => { pickedCat = cats[i]; renderCatPick(); });
-}
 function openSpend(e) {
   spEditing = e ? e.id : null;
   spForm.reset();
@@ -1093,31 +1090,26 @@ function openSpend(e) {
   spForm.amount.value = e ? e.amount : '';
   spForm.date.value = e ? e.date : defaultDate();
   spForm.memo.value = e ? e.memo : '';
-  pickedCat = e ? e.cat : null;
-  renderCatPick();
   $('spDel').hidden = !e;
   spDlg.showModal();
 }
-spForm.querySelectorAll('input[name=type]').forEach(r => r.onchange = () => { pickedCat = null; renderCatPick(); });
 spForm.onsubmit = ev => {
   const amount = Math.round(Number(spForm.amount.value));
   if (!amount || amount <= 0) { ev.preventDefault(); return; }
   const old = spEditing && db.entries.find(e => e.id === spEditing);
-  const e = { ...(old || { id: uid(), created: Date.now() }), type: spForm.type.value, amount, cat: pickedCat, date: spForm.date.value, memo: spForm.memo.value.trim() };
+  const e = { ...(old || { id: uid(), created: Date.now() }), type: spForm.type.value, amount, date: spForm.date.value, memo: spForm.memo.value.trim() };
   putItem('entries', e); jumpTo(e.date); render();
 };
 $('spDel').onclick = () => {
   if (!confirm('この記録を削除しますか?')) return;
   delItem('entries', spEditing); spDlg.close(); render();
 };
-$('list').onclick = ev => { const r = ev.target.closest('[data-id]'); if (r) openSpend(db.entries.find(e => e.id === r.dataset.id)); };
-$('editCats').onclick = () => {
-  const split = s => s.split(/[,、]/).map(x => x.trim()).filter(Boolean);
-  const o = prompt('支出カテゴリ(カンマ区切り)', db.cats.out.join(',')); if (o === null) return;
-  const i = prompt('収入カテゴリ(カンマ区切り)', db.cats.in.join(',')); if (i === null) return;
-  db.cats = { out: split(o).length ? split(o) : DEFAULT_CATS.out, in: split(i).length ? split(i) : DEFAULT_CATS.in };
-  putMeta();
+$('list').onclick = ev => {
+  const r = ev.target.closest('[data-id],[data-dep]'); if (!r) return;
+  if (r.dataset.dep) openDep(db.deposits.find(d => d.id === r.dataset.dep));
+  else openSpend(db.entries.find(e => e.id === r.dataset.id));
 };
+$('addManual').onclick = () => openSpend(null);
 
 /* ================= 共通 ================= */
 function jumpTo(date) { const [y, m] = date.split('-').map(Number); cur = new Date(y, m - 1, 1); }
@@ -1148,7 +1140,7 @@ $('exportCsv').onclick = () => {
   const lines = ['日付,区分,口座またはカテゴリ,金額,記録した人,メモ'];
   db.deposits.filter(d => d.date.startsWith(mk)).sort((a, b) => a.date.localeCompare(b.date))
     .forEach(d => lines.push([d.date, d.kind === 'out' ? '貯金引き出し' : isExtra(d) ? '貯金入金(目標以外)' : '貯金入金(予定の分)', q(name(d.acct)), d.amount, q(whoText(d)), q(d.memo)].join(',')));
-  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入' : '支出', q(e.cat), e.amount, q(whoText(e)), q(e.memo)].join(',')));
+  monthEntries().reverse().forEach(e => lines.push([e.date, e.type === 'in' ? '収入(手入力)' : '支出(手入力)', q(e.cat || ''), e.amount, q(whoText(e)), q(e.memo)].join(',')));
   download(`kakeibo-${mk}.csv`, '﻿' + lines.join('\n'), 'text/csv');
 };
 $('backup').onclick = () => download(`kakeibo-backup-${todayStr()}.json`, JSON.stringify(db, null, 1), 'application/json');
