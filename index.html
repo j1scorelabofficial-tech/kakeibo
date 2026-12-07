@@ -192,7 +192,8 @@
   @keyframes pop { 0% { transform:scale(.8); } 60% { transform:scale(1.08); } 100% { transform:scale(1); } }
   .pop { animation:pop .5s ease; }
   /* ページの一番下に敷く背景イラスト(一番下までスクロールすると見える) */
-  body { position:relative; min-height:100vh; padding-bottom:calc(env(safe-area-inset-bottom) + 250px) !important; }
+  body { position:relative; min-height:100vh; padding-bottom:calc(env(safe-area-inset-bottom) + 92px) !important; }
+  #storageNote { margin-right:84px; }
   .foot { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 76px); margin:0; padding:0; z-index:0; pointer-events:none; overflow:hidden; }
   .foot img { width:100%; max-width:520px; display:block; margin:0 auto; opacity:.4;
     -webkit-mask-image:linear-gradient(transparent, #000 35%, #000 90%, transparent); mask-image:linear-gradient(transparent, #000 35%, #000 90%, transparent); }
