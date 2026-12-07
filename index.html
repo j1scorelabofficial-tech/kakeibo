@@ -195,7 +195,7 @@
   /* ページの一番下に敷く背景イラスト(一番下までスクロールすると見える) */
   body { position:relative; min-height:100vh; padding-bottom:calc(env(safe-area-inset-bottom) + 92px) !important; }
   #storageNote { margin-right:84px; }
-  .foot { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 76px); margin:0; padding:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .foot { position:fixed; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 76px); margin:0; padding:0; z-index:0; pointer-events:none; overflow:hidden; }
   .foot img { width:100%; max-width:520px; display:block; margin:0 auto; opacity:.4;
     -webkit-mask-image:linear-gradient(transparent, #000 35%, #000 90%, transparent); mask-image:linear-gradient(transparent, #000 35%, #000 90%, transparent); }
   main, .card, h2, .note { position:relative; z-index:1; }
@@ -694,7 +694,7 @@ function personExtraSum(a, k, mk) {
   return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && payerOf(d) === k && isExtra(d)).reduce((s, d) => s + signed(d), 0);
 }
 function personMonthSum(a, k, mk) {
-  return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && payerOf(d) === k && !isExtra(d)).reduce((s, d) => s + signed(d), 0);
+  return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && payerOf(d) === k && !isExtra(d) && d.kind !== 'out').reduce((s, d) => s + signed(d), 0);
 }
 function whoText(r) {
   if (r.payer != null) return personName(String(r.payer));
@@ -727,7 +727,7 @@ function celebrate() {
 }
 
 /* ================= 貯金 ================= */
-function acctMonthSum(a, mk) { return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk)).reduce((s, d) => s + signed(d), 0); }
+function acctMonthSum(a, mk) { return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && d.kind !== 'out').reduce((s, d) => s + signed(d), 0); }
 function lastDep(a, mk) {
   return db.deposits.filter(d => d.acct === a.id && d.date.startsWith(mk) && d.kind !== 'out').sort((x, y) => y.date.localeCompare(x.date) || y.created - x.created)[0];
 }
