@@ -93,6 +93,8 @@
 
   .row-line { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:2px dotted var(--line); gap:10px; }
   .row-line:last-child { border-bottom:none; }
+  .row-line > :first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .row-del { flex:none; font-family:inherit; font-size:13px; color:#b5483a; background:#fdeeea; border:none; border-radius:12px; min-width:48px; min-height:44px; padding:0 10px; }
   .row-line .t { font-size:15px; }
   .row-line .s { font-size:12px; color:var(--sub); margin-top:2px; }
   .who { display:inline-block; font-size:11px; padding:1px 7px; border-radius:8px; background:var(--warn-soft); color:var(--warn); margin-left:4px; }
@@ -895,7 +897,7 @@ function renderSave() {
   $('depList').innerHTML = ds.length ? ds.map(d => `<div class="row-line" data-depid="${d.id}">
       <div><div class="t">${esc(name(d.acct))}${whoBadge(d)}${d.kind === 'out' ? '<span class="tag t-out">引き出し</span>' : isExtra(d) ? '<span class="tag t-extra">目標以外</span>' : '<span class="tag t-plan">予定の分</span>'}</div>
       <div class="s">${dayLabel(d.date)}${d.memo ? ' ・ ' + esc(d.memo) : ''}</div></div>
-      <div class="num ${d.kind === 'out' ? 'minus' : isExtra(d) ? 'extra' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div></div>`).join('')
+      <div class="num ${d.kind === 'out' ? 'minus' : isExtra(d) ? 'extra' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div>${DEL_BTN}</div>`).join('')
     : '<div class="empty">この月の入金はまだありません</div>';
 
   const y = cur.getFullYear(), nowMk = monthKey(new Date());
@@ -953,7 +955,11 @@ function addDeposit(d, isEdit) {
   const f = document.querySelector('.hero .flower'); if (f) { f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); }
 }
 $('addDep').onclick = () => openDep(null);
-$('depList').onclick = ev => { const r = ev.target.closest('[data-depid]'); if (r) openDep(db.deposits.find(d => d.id === r.dataset.depid)); };
+$('depList').onclick = ev => {
+  const r = ev.target.closest('[data-depid]'); if (!r) return;
+  if (ev.target.closest('.row-del')) delRecord('deposits', r.dataset.depid);
+  else openDep(db.deposits.find(d => d.id === r.dataset.depid));
+};
 
 const depDlg = $('depDlg'), depForm = $('depForm');
 let depEditing = null, depAcct = null, depBy = '0', depPlan = false;
@@ -1113,7 +1119,7 @@ function renderSpend() {
     if (e.date !== last) { html += `<div class="day">${dayLabel(e.date)}</div>`; last = e.date; }
     html += `<div class="row-line" ${e.auto ? `data-dep="${e.id}"` : `data-id="${e.id}"`}>
       <div><div class="t">${esc(e.title)}${whoBadge(e.src)}${e.tag}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
-      <div class="num ${e.type === 'in' ? 'plus' : 'minus'}">${e.type === 'in' ? '+' : '-'}${yen(e.amount)}</div></div>`;
+      <div class="num ${e.type === 'in' ? 'plus' : 'minus'}">${e.type === 'in' ? '+' : '-'}${yen(e.amount)}</div>${DEL_BTN}</div>`;
   }
   $('list').innerHTML = html;
 }
@@ -1143,12 +1149,21 @@ $('spDel').onclick = () => {
 };
 $('list').onclick = ev => {
   const r = ev.target.closest('[data-id],[data-dep]'); if (!r) return;
+  if (ev.target.closest('.row-del')) { r.dataset.dep ? delRecord('deposits', r.dataset.dep) : delRecord('entries', r.dataset.id); return; }
   if (r.dataset.dep) openDep(db.deposits.find(d => d.id === r.dataset.dep));
   else openSpend(db.entries.find(e => e.id === r.dataset.id));
 };
 $('addManual').onclick = () => openSpend(null);
 
 /* ================= 共通 ================= */
+// 一覧の「削除」ボタン。いつの記録でも、確認してから消す
+const DEL_BTN = '<button type="button" class="row-del">削除</button>';
+function delRecord(col, id) {
+  const x = db[col].find(v => v.id === id); if (!x) return;
+  const kind = col === 'deposits' ? (x.kind === 'out' ? '引き出し' : '入金') : (x.type === 'in' ? '収入' : '支出');
+  if (!confirm(`${dayLabel(x.date)}の${kind} ${yen(x.amount)} を削除しますか?`)) return;
+  delItem(col, id); render(); toast('削除しました');
+}
 function jumpTo(date) { const [y, m] = date.split('-').map(Number); cur = new Date(y, m - 1, 1); }
 function render() {
   $('year').textContent = `${cur.getFullYear()}`;

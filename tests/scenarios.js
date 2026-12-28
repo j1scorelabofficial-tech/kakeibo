@@ -193,6 +193,32 @@ async function open(browser, data) {
   check('エラーが出ていない', p.errs.length === 0, p.errs.join());
   await p.close();
 
+  console.log('13. 前に書いた記録を一覧の「削除」で消す');
+  p = await open(browser, seed({
+    deposits: [
+      { id: 'old', created: 1, acct: 'a', kind: 'in', amount: 20000, date: `${PMK}-03`, payer: '0' },
+      { id: 'w', created: 2, acct: 'a', kind: 'out', amount: 3000, date: `${PMK}-04`, payer: '1' }],
+    entries: [{ id: 'e', created: 3, type: 'out', amount: 5000, date: `${PMK}-05`, memo: 'ご祝儀' }] }));
+  await p.click('#prev'); await p.waitForTimeout(300);
+  let msg = '';
+  p.once('dialog', x => { msg = x.message(); x.dismiss(); });
+  await p.click('[data-depid="old"] .row-del'); await p.waitForTimeout(300);
+  check('消す前に金額を見せて確認する', msg.includes('入金') && msg.includes(yen(20000)), msg);
+  check('やめると消えない(修正画面も開かない)', (await p.state()).deposits.length === 2 && !(await p.$('#depDlg[open]')));
+  if (process.env.SHOT2) { await p.$eval('#depList', e => e.scrollIntoView({ block: 'center' })); await p.screenshot({ path: process.env.SHOT2 }); }
+  p.on('dialog', x => x.accept());
+  await p.click('[data-depid="old"] .row-del'); await p.waitForTimeout(300);
+  check('先月の入金が消えて残高も戻る', (await p.state()).deposits.map(x => x.id).join() === 'w' && (await p.text('#hero')).includes(yen(247000)));
+  await p.click('#nav-spend'); await p.waitForTimeout(300);
+  await p.click('[data-id="e"] .row-del'); await p.waitForTimeout(300);
+  check('支出メモの手入力も消せる', (await p.state()).entries.length === 0 && (await p.state()).deposits.length === 1);
+  await p.click('[data-dep="w"] .row-del'); await p.waitForTimeout(300);
+  check('支出メモから引き出しも消せて残高が¥250,000に戻る', (await p.state()).deposits.length === 0);
+  await p.click('#nav-save'); await p.waitForTimeout(300);
+  check('残高は開始残高', (await p.text('#hero')).includes(yen(250000)));
+  check('エラーが出ていない', p.errs.length === 0, p.errs.join());
+  await p.close();
+
   await browser.close(); server.close();
   console.log(`\n${passes} 件OK / ${fails} 件NG`);
   process.exit(fails ? 1 : 0);
