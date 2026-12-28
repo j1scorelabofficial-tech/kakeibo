@@ -155,6 +155,44 @@ async function open(browser, data) {
   check('手入力の支出が出て収支に入る', sp2.includes('ご祝儀') && sp2.includes('手入力') && sp2.includes(`収支-${yen(5000)}`), sp2.slice(0, 100));
   await p.close();
 
+  console.log('12. 押し間違いをその場で取り消す');
+  const UNDO = '#toast.show button';
+  p = await open(browser, seed());
+  const heroBefore = await p.text('#hero');
+  await p.click('[data-quick="a"][data-who="0"]'); await p.waitForTimeout(3000);
+  check('3秒たっても「取り消す」が出ている', await p.isVisible(UNDO));
+  await p.click(UNDO); await p.waitForTimeout(400);
+  check('入金の記録が消える', (await p.state()).deposits.length === 0);
+  check('金額・残高・進み具合が元に戻る', (await p.text('#hero')) === heroBefore);
+  check('「残りを入れた!」ボタンがまた出る', await p.isVisible('[data-quick="a"][data-who="0"]'));
+  check('「取り消しました」と出る', (await p.text('#toast')) === '取り消しました');
+  await p.close();
+
+  p = await open(browser, seed({ deposits: [{ id: 'p', created: 1, acct: 'a', kind: 'in', amount: 20000, date: `${MK}-02`, payer: '0' }] }));
+  await p.click('[data-quick="a"][data-who="1"]'); await p.waitForTimeout(400);
+  check('目標達成のお祝いにも「取り消す」が出る', (await p.text('#toast')).includes('目標達成') && await p.isVisible(UNDO));
+  const box = await p.$eval('#toast', e => { const b = e.getBoundingClientRect(); return [b.left, b.right, innerWidth]; });
+  check('お祝い表示が画面からはみ出さない', box[0] >= 0 && box[1] <= box[2], box.join());
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await p.click(UNDO); await p.waitForTimeout(400);
+  d = (await p.state()).deposits;
+  check('押し間違えた分だけ消え、前の入金は残る', d.length === 1 && d[0].id === 'p', JSON.stringify(d));
+  check('みうちゃは未入金に戻る', (await p.text('#accts')).includes('1 / 2人 入金済み'));
+
+  await p.click('#addDep'); await p.waitForTimeout(300);
+  await p.click('#depForm .seg label:nth-child(2) span'); await p.fill('#depForm [name=amount]', '3000');
+  await p.click('#depForm button[type=submit]'); await p.waitForTimeout(400);
+  check('引き出しで残高が¥267,000になる', (await p.text('#hero')).includes(yen(267000)));
+  await p.click(UNDO); await p.waitForTimeout(400);
+  check('引き出しも取り消せて残高が¥270,000に戻る', (await p.state()).deposits.length === 1 && (await p.text('#hero')).includes(yen(270000)));
+
+  await p.click('[data-quick="a"][data-who="1"]'); await p.waitForTimeout(400);
+  await p.click('[data-depid="p"]'); await p.waitForTimeout(300);
+  await p.fill('#depForm [name=amount]', '15000'); await p.click('#depForm button[type=submit]'); await p.waitForTimeout(400);
+  check('記録を修正したあとは「取り消す」が残らない', !(await p.$(UNDO)) && (await p.state()).deposits.length === 2);
+  check('エラーが出ていない', p.errs.length === 0, p.errs.join());
+  await p.close();
+
   await browser.close(); server.close();
   console.log(`\n${passes} 件OK / ${fails} 件NG`);
   process.exit(fails ? 1 : 0);
