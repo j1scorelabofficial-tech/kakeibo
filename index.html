@@ -93,6 +93,8 @@
 
   .row-line { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:2px dotted var(--line); gap:10px; }
   .row-line:last-child { border-bottom:none; }
+  .row-line > :first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .row-del { flex:none; font-family:inherit; font-size:13px; color:#b5483a; background:#fdeeea; border:none; border-radius:12px; min-width:48px; min-height:44px; padding:0 10px; }
   .row-line .t { font-size:15px; }
   .row-line .s { font-size:12px; color:var(--sub); margin-top:2px; }
   .who { display:inline-block; font-size:11px; padding:1px 7px; border-radius:8px; background:var(--warn-soft); color:var(--warn); margin-left:4px; }
@@ -187,8 +189,10 @@
 
   /* 達成のお祝い */
   .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 160px); transform:translateX(-50%) translateY(20px); opacity:0;
-           background:var(--seed); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:30; transition:all .3s; pointer-events:none; white-space:nowrap; }
-  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+           background:var(--seed); color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:30; transition:all .3s; pointer-events:none;
+           display:flex; align-items:center; justify-content:center; gap:12px; width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  .toast button { flex:none; font-family:inherit; font-size:15px; font-weight:700; color:var(--seed); background:var(--sun); border:none; border-radius:16px; min-height:44px; padding:0 16px; margin-right:-8px; }
   .petal-fall { position:fixed; top:-30px; z-index:29; pointer-events:none; animation:fall linear forwards; }
   @keyframes fall { to { transform:translateY(110vh) rotate(540deg); opacity:.2; } }
   @keyframes pop { 0% { transform:scale(.8); } 60% { transform:scale(1.08); } 100% { transform:scale(1); } }
@@ -276,7 +280,7 @@
   <button id="nav-save" class="on"><span>🌻</span>ふたりの貯金</button>
   <button id="nav-spend"><span>🧾</span>支出メモ</button>
 </nav>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <dialog id="depDlg">
   <form id="depForm" method="dialog">
@@ -715,11 +719,20 @@ function defaultDate() {
 }
 function closeOnBtn(dlg) { dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close()); }
 let toastTimer;
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+function hideToast() { clearTimeout(toastTimer); $('toast').classList.remove('show'); const b = $('toast').querySelector('button'); if (b) b.disabled = true; }
+// undo を渡すと「取り消す」ボタンを付け、押せるように長めに出す
+function toast(msg, undo) {
+  const t = $('toast'); t.textContent = msg;
+  if (undo) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '取り消す';
+    b.onclick = () => { b.disabled = true; undo(); };
+    t.appendChild(b);
+  }
+  t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 8000 : 2400);
 }
-function celebrate() {
+function celebrate(undo) {
   for (let i = 0; i < 26; i++) {
     const p = document.createElement('div');
     p.className = 'petal-fall';
@@ -730,7 +743,7 @@ function celebrate() {
     document.body.appendChild(p);
     setTimeout(() => p.remove(), 5000);
   }
-  toast('🌻 今月の目標達成!おつかれさま!');
+  toast('🌻 今月の目標達成!おつかれさま!', undo);
 }
 
 /* ================= 貯金 ================= */
@@ -884,7 +897,7 @@ function renderSave() {
   $('depList').innerHTML = ds.length ? ds.map(d => `<div class="row-line" data-depid="${d.id}">
       <div><div class="t">${esc(name(d.acct))}${whoBadge(d)}${d.kind === 'out' ? '<span class="tag t-out">引き出し</span>' : isExtra(d) ? '<span class="tag t-extra">目標以外</span>' : '<span class="tag t-plan">予定の分</span>'}</div>
       <div class="s">${dayLabel(d.date)}${d.memo ? ' ・ ' + esc(d.memo) : ''}</div></div>
-      <div class="num ${d.kind === 'out' ? 'minus' : isExtra(d) ? 'extra' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div></div>`).join('')
+      <div class="num ${d.kind === 'out' ? 'minus' : isExtra(d) ? 'extra' : 'plus'}">${d.kind === 'out' ? '-' : '+'}${yen(d.amount)}</div>${DEL_BTN}</div>`).join('')
     : '<div class="empty">この月の入金はまだありません</div>';
 
   const y = cur.getFullYear(), nowMk = monthKey(new Date());
@@ -931,12 +944,22 @@ function addDeposit(d, isEdit) {
   putItem('deposits', d);
   jumpTo(d.date); render();
   const after = monthProgress(mk).ratio;
-  if (before < 1 && after >= 1) celebrate();
-  else if (!isEdit) toast(d.kind === 'out' ? '引き出しを記録しました' : '🌻 入金を記録しました');
+  // 新しい記録は、押し間違えてもその場で取り消せる(修正のときは元の記録ごと消えてしまうので出さない)
+  const undo = isEdit ? null : () => {
+    document.querySelectorAll('.petal-fall').forEach(x => x.remove());
+    delItem('deposits', d.id); render(); toast('取り消しました');
+  };
+  hideToast();
+  if (before < 1 && after >= 1) celebrate(undo);
+  else if (!isEdit) toast(d.kind === 'out' ? '引き出しを記録しました' : '🌻 入金を記録しました', undo);
   const f = document.querySelector('.hero .flower'); if (f) { f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); }
 }
 $('addDep').onclick = () => openDep(null);
-$('depList').onclick = ev => { const r = ev.target.closest('[data-depid]'); if (r) openDep(db.deposits.find(d => d.id === r.dataset.depid)); };
+$('depList').onclick = ev => {
+  const r = ev.target.closest('[data-depid]'); if (!r) return;
+  if (ev.target.closest('.row-del')) delRecord('deposits', r.dataset.depid);
+  else openDep(db.deposits.find(d => d.id === r.dataset.depid));
+};
 
 const depDlg = $('depDlg'), depForm = $('depForm');
 let depEditing = null, depAcct = null, depBy = '0', depPlan = false;
@@ -980,7 +1003,7 @@ depForm.onsubmit = ev => {
 };
 $('depDel').onclick = () => {
   if (!confirm('この記録を削除しますか?')) return;
-  delItem('deposits', depEditing); depDlg.close(); render();
+  delItem('deposits', depEditing); depDlg.close(); hideToast(); render();
 };
 
 const acctDlg = $('acctDlg'), acctForm = $('acctForm');
@@ -1096,7 +1119,7 @@ function renderSpend() {
     if (e.date !== last) { html += `<div class="day">${dayLabel(e.date)}</div>`; last = e.date; }
     html += `<div class="row-line" ${e.auto ? `data-dep="${e.id}"` : `data-id="${e.id}"`}>
       <div><div class="t">${esc(e.title)}${whoBadge(e.src)}${e.tag}</div>${e.memo ? `<div class="s">${esc(e.memo)}</div>` : ''}</div>
-      <div class="num ${e.type === 'in' ? 'plus' : 'minus'}">${e.type === 'in' ? '+' : '-'}${yen(e.amount)}</div></div>`;
+      <div class="num ${e.type === 'in' ? 'plus' : 'minus'}">${e.type === 'in' ? '+' : '-'}${yen(e.amount)}</div>${DEL_BTN}</div>`;
   }
   $('list').innerHTML = html;
 }
@@ -1126,12 +1149,21 @@ $('spDel').onclick = () => {
 };
 $('list').onclick = ev => {
   const r = ev.target.closest('[data-id],[data-dep]'); if (!r) return;
+  if (ev.target.closest('.row-del')) { r.dataset.dep ? delRecord('deposits', r.dataset.dep) : delRecord('entries', r.dataset.id); return; }
   if (r.dataset.dep) openDep(db.deposits.find(d => d.id === r.dataset.dep));
   else openSpend(db.entries.find(e => e.id === r.dataset.id));
 };
 $('addManual').onclick = () => openSpend(null);
 
 /* ================= 共通 ================= */
+// 一覧の「削除」ボタン。いつの記録でも、確認してから消す
+const DEL_BTN = '<button type="button" class="row-del">削除</button>';
+function delRecord(col, id) {
+  const x = db[col].find(v => v.id === id); if (!x) return;
+  const kind = col === 'deposits' ? (x.kind === 'out' ? '引き出し' : '入金') : (x.type === 'in' ? '収入' : '支出');
+  if (!confirm(`${dayLabel(x.date)}の${kind} ${yen(x.amount)} を削除しますか?`)) return;
+  delItem(col, id); render(); toast('削除しました');
+}
 function jumpTo(date) { const [y, m] = date.split('-').map(Number); cur = new Date(y, m - 1, 1); }
 function render() {
   $('year').textContent = `${cur.getFullYear()}`;
