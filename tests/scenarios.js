@@ -219,6 +219,26 @@ async function open(browser, data) {
   check('エラーが出ていない', p.errs.length === 0, p.errs.join());
   await p.close();
 
+  console.log('14. 期限なしの人がいても、ほかの人の期限で「遅れ」にしない');
+  // こち=期限なし / みうちゃ=1日まで(入金済み)。5日に見ると、こちはまだ遅れではない
+  const today5 = new Date(now.getFullYear(), now.getMonth(), 5, 10);
+  p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await p.clock.setFixedTime(today5);
+  await p.addInitScript(d => localStorage.setItem('kakeibo.v1', d), JSON.stringify(seed({
+    acct: { dues: { 0: 0, 1: 1 }, due: 1 },
+    deposits: [{ id: 'm', created: 1, acct: 'a', kind: 'in', amount: 10000, date: `${MK}-01`, payer: '1' }] })));
+  await p.goto(`http://localhost:${server.address().port}/`); await p.waitForTimeout(600);
+  const chip = await p.$eval('#accts .acct-top .chip', e => e.className + ' ' + e.textContent);
+  check('口座の表示は「途中」(赤の遅れではない)', chip.includes('st-part') && chip.includes('1 / 2人'), chip);
+  await p.close();
+
+  console.log('15. 年のひまわり畑: 予定を決める前の月は判定しない');
+  // 口座は1年以上前から。予定は今月から → 今年の今月より前の月は「咲かなかった」にしない
+  p = await open(browser, seed({ acct: { created: `${now.getFullYear() - 1}-01-01`, since: { 0: MK, 1: MK } } }));
+  const wilted = await p.$eval('#yearBox .months', e => (e.innerHTML.match(/#c9b48c/g) || []).length);
+  check('今月より前の月に「咲かなかった」印が出ない', wilted === 0, String(wilted));
+  await p.close();
+
   await browser.close(); server.close();
   console.log(`\n${passes} 件OK / ${fails} 件NG`);
   process.exit(fails ? 1 : 0);
