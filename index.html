@@ -816,7 +816,7 @@ function statusOf(a, sum, mk) {
   if (tgp.length) {
     const doneN = tgp.filter(([k, v]) => personMonthSum(a, k, mk) >= v).length;
     if (doneN === tgp.length) return { cls: 'st-done', text: '🌻 ふたりとも入金できた!' };
-    const late = tgp.some(([k, v]) => personMonthSum(a, k, mk) < v && ((daysLeft(duesOf(a)[k] || a.due, mk) ?? 0) < 0 || mk < monthKey(new Date())));
+    const late = tgp.some(([k, v]) => personMonthSum(a, k, mk) < v && ((daysLeft(k in duesOf(a) ? duesOf(a)[k] : a.due, mk) ?? 0) < 0 || mk < monthKey(new Date())));
     return { cls: late ? 'st-none' : 'st-part', text: `${doneN} / ${tgp.length}人 入金済み` };
   }
   return { cls: 'st-idle', text: sum > 0 ? '入金あり' : '予定なし' };
@@ -911,6 +911,7 @@ function renderSave() {
     const k = `${y}-${pad(m)}`;
     let icon;
     if (k > nowMk || k < startMk || !hasTarget) icon = `<svg width="34" height="34" viewBox="-50 -50 100 100"><circle r="10" fill="#eadbb8"/></svg>`;
+    else if (!monthProgress(k).target) icon = `<svg width="34" height="34" viewBox="-50 -50 100 100"><circle r="10" fill="#eadbb8"/></svg>`; // 予定を決める前の月は判定しない
     else {
       const r = monthProgress(k).ratio;
       if (r >= 1) bloomed++;
