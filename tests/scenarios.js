@@ -239,6 +239,33 @@ async function open(browser, data) {
   check('今月より前の月に「咲かなかった」印が出ない', wilted === 0, String(wilted));
   await p.close();
 
+  console.log('16. 予定の金額を変えても、過去の満開はそのまま');
+  const bloomedPrev = [
+    { id: 'q0', created: 1, acct: 'a', kind: 'in', amount: 20000, date: `${PMK}-10`, payer: '0' },
+    { id: 'q1', created: 2, acct: 'a', kind: 'in', amount: 10000, date: `${PMK}-10`, payer: '1' }];
+  p = await open(browser, seed({ acct: { since: { 0: PMK, 1: PMK } }, deposits: bloomedPrev }));
+  await p.click('[data-plan="a"][data-who="0"]'); await p.waitForTimeout(300);
+  check('予定の画面に「今月から」と出る', (await p.text('#planInfo')).includes(`${now.getMonth() + 1}月から`), await p.text('#planInfo'));
+  await p.fill('#planForm [name=amount]', '30000'); await p.click('#planForm button[type=submit]'); await p.waitForTimeout(300);
+  check('今月はこち ¥30,000 の予定になる', (await p.text('#hero')).includes(`あと ${yen(40000)} で満開`), await p.text('#hero'));
+  await p.click('#prev'); await p.waitForTimeout(300);
+  check('先月は前の金額(¥20,000)のまま満開', (await p.text('#hero')).includes('満開!') && (await p.text('#accts')).includes(`この月 ${yen(20000)} / ${yen(20000)}`), await p.text('#accts'));
+  await p.click('#next'); await p.waitForTimeout(300);
+  p.on('dialog', x => x.accept());
+  await p.click('[data-plan="a"][data-who="1"]'); await p.waitForTimeout(300);
+  await p.click('#planDel'); await p.waitForTimeout(300);
+  check('今月みうちゃの予定をやめると、今月はこちだけ', (await p.text('#hero')).includes(`あと ${yen(30000)} で満開`), await p.text('#hero'));
+  await p.click('#prev'); await p.waitForTimeout(300);
+  check('やめても先月はふたりとも満開のまま', (await p.text('#accts')).includes('ふたりとも入金できた'), await p.text('#accts'));
+  // 過去の月を見ながら変えると、その月から変わる(その前の月はそのまま)
+  await p.click('[data-plan="a"][data-who="0"]'); await p.waitForTimeout(300);
+  await p.fill('#planForm [name=amount]', '25000'); await p.click('#planForm button[type=submit]'); await p.waitForTimeout(300);
+  const a16 = (await p.state()).accounts[0];
+  check('先月からの予定として保存される', JSON.stringify(a16.plans[0].map(x => [x.from, x.amount])) === JSON.stringify([[PMK, 25000]]), JSON.stringify(a16.plans));
+  check('先月は¥25,000の予定で判定し直す', (await p.text('#accts')).includes(`この月 ${yen(20000)} / ${yen(25000)}`), await p.text('#accts'));
+  check('エラーが出ていない', p.errs.length === 0, p.errs.join());
+  await p.close();
+
   await browser.close(); server.close();
   console.log(`\n${passes} 件OK / ${fails} 件NG`);
   process.exit(fails ? 1 : 0);
